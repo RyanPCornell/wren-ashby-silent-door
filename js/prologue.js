@@ -3,8 +3,8 @@
 // until her parents tell her everything and a paper crane arrives from Quillmoor.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { preloadChars, makePerson, HAIR } from './chars.js?v=2';
-import { makeVRMPerson } from './vrm.js?v=5';
+import { meet, CLASSMATES, STUDENTS } from './cast.js?v=1';
+import { makeVRMPerson } from './vrm.js?v=6';
 import { makeSpellUI } from './spell.js?v=2';
 import { WORDS } from './block.js';
 import { buildRooms } from './rooms.js?v=1';
@@ -30,7 +30,6 @@ const E = makeEngine($('c'));
 E.banners = [];
 const R = buildRooms(); Object.values(R).forEach(r => { r.g.visible = false; E.scene.add(r.g); });
 $('loading').textContent = 'Sharpening the pencils...';
-await preloadChars();
 const wren = await makeVRMPerson('assets/vrm/wren.vrm?v=2', { smile: 0.3 }); E.scene.add(wren);
 if (wren.userData.vrm.lookAt) wren.userData.vrm.lookAt.target = E.camera;
 const ui = makeSpellUI(WORDS, null);
@@ -69,28 +68,16 @@ const NAME = { wren: ['Wren', '#e8c46a'], mom: ['Mom', '#9fe0c8'], dad: ['Dad', 
 CAST.wren = { p: wren };
 const people = []; // per-scene people (removed when the scene ends)
 async function person(o, at, ry = 0, sit = false, parent = null) {
-  const p = typeof o === 'string' ? await makeVRMPerson(o, { smile: 0.2 }) : await makePerson(o); p.position.set(...at);
-  if (typeof o === 'string' && p.userData.vrm.lookAt) p.userData.vrm.lookAt.target = E.camera; p.rotation.y = ry; p.userData.A.sit = sit ? 1 : 0;
+  const p = await meet(o); p.position.set(...at);
+  if (p.userData.vrm.lookAt) p.userData.vrm.lookAt.target = E.camera; p.rotation.y = ry; p.userData.A.sit = sit ? 1 : 0;
   p.userData.A.t0 = Math.random() * 5; p.setTime(sit ? 'Sitting_Idle_Loop' : 'Idle_Loop', Math.random() * 3);
   (parent || room.g).add(p); people.push(p); return p;
 }
-function clearPeople() { people.forEach(p => p.parent && p.parent.remove(p)); people.length = 0; Object.keys(CAST).forEach(k => { if (k !== 'wren') delete CAST[k]; }); }
+function clearPeople() { people.forEach(p => { p.parent && p.parent.remove(p); p.dispose?.(); }); people.length = 0; Object.keys(CAST).forEach(k => { if (k !== 'wren') delete CAST[k]; }); }
 // grown-ups
-const ADULT = { // VRoid grown-ups (models/vroid/*-project.vroid)
-  mom: 'assets/vrm/mom.vrm?v=1', dad: 'assets/vrm/dad.vrm?v=1', delgado: 'assets/vrm/delgado.vrm?v=1', pruitt: 'assets/vrm/pruitt.vrm?v=1',
-};
-// classmates: plain school clothes; girls wear below-the-knee skirts
-const KIDS = [
-  { body: 'f', skin: 'dark', hair: 'Buns', hairColor: HAIR.black, cardigan: '#e07a8a', skirt: '#3a4a7a', legs: '#e8e2f0' },
-  { body: 'm', skin: 'light', hair: 'SimpleParted', hairColor: HAIR.blond, cardigan: '#4a8ac0', legs: '#3a4a6a' },
-  { body: 'f', skin: 'light', tint: '#ffe6d0', hair: 'Long', hairColor: HAIR.brown, cardigan: '#f2c94c', skirt: '#5a3a6a', legs: '#4a4458' },
-  { body: 'm', skin: 'dark', tint: '#ffe6d0', hair: 'Buzzed', hairColor: HAIR.black, cardigan: '#c8303a', legs: '#a8946a' },
-  { body: 'f', skin: 'light', hair: 'Buns', hairColor: HAIR.red, cardigan: '#8ac07a', skirt: '#2a3a5a', legs: '#f0ece6' },
-  { body: 'm', skin: 'light', tint: '#f4dcc4', hair: 'SimpleParted', hairColor: HAIR.chestnut, cardigan: '#7a5ac0', legs: '#3a4a6a' },
-  { body: 'f', skin: 'dark', tint: '#ffe6d0', hair: 'Long', hairColor: HAIR.dark, cardigan: '#2a9a8a', skirt: '#6a2a3a', legs: '#4a4458' },
-  { body: 'm', skin: 'light', hair: 'Buzzed', hairColor: HAIR.brown, cardigan: '#e0a040', legs: '#5a5a6a' },
-].map(k => Object.assign({ plain: true, shoes: '#2a2a2a', kidScale: 0.76 }, k));
-const GUS = { body: 'm', plain: true, skin: 'light', tint: '#ffe8d8', hair: 'Buzzed', hairColor: HAIR.red, cardigan: '#2a8a5a', legs: '#3a4a6a', shoes: '#2a2a2a', kidScale: 0.75 };
+const ADULT = { mom: 'mom', dad: 'dad', delgado: 'delgado', pruitt: 'pruitt' }; // VRoid people, see js/cast.js
+const KIDS = CLASSMATES, GUS = 'gus';  // Maple Street third graders
+const BEE_KIDS = [...CLASSMATES, ...STUDENTS]; // the gym: Maple Street kids plus spellers from other schools
 const SIT_KID = 0.145, SIT_ADULT = 0.185;
 
 // ---------------------------------------------------------------- dialogue
@@ -188,7 +175,7 @@ async function sceneClassroom() {
       if (d === room.spots.gusDesk) { gus = await person(GUS, [d.x, 0.38 - SIT_KID, d.z - 0.03], Math.PI, true); CAST.gus = { p: gus }; continue; }
       if (ki >= KIDS.length) continue; const k = await person(KIDS[ki], [d.x, 0.38 - SIT_KID, d.z - 0.03], Math.PI + (Math.random() - 0.5) * 0.3, true); k.userData.A.talk = ki % 3 === 0 ? 1 : 0; if (ki === 0) { priya = k; CAST.priya = { p: k }; } ki++;
     }
-    hat = makeHat(); hat.scale.setScalar(0.78); gus.userData.attach('Head', hat, V3(0, 1.69, -0.01)); tickers.add(hat.tick);
+    hat = makeHat(); hat.scale.setScalar(1.1); gus.userData.attach('head', hat, V3(0, 0.185, 0)); tickers.add(hat.tick);
     shot('open', true);
   });
   await talk([
@@ -233,7 +220,7 @@ async function sceneGym() {
     const [cx, , cz] = room.spots.coach; pruitt = await person(ADULT.pruitt, [cx + 0.56, 0.47 - SIT_ADULT, cz - 0.2], -Math.PI / 2, true); CAST.pruitt = { p: pruitt };
     // kids on the bleachers (children of the bleachers, so they float with them)
     const spots = [[-4.2, 0], [-2.6, 1], [-1.2, 0], [0.4, 2], [1.6, 1], [3.0, 0], [4.4, 2], [-3.6, 2]];
-    for (let i = 0; i < spots.length; i++) { const [x, t] = spots[i], s = room.spots.seats[t]; const k = await person(KIDS[i], [x, s.y - SIT_KID, s.z + 0.03], (Math.random() - 0.5) * 0.4, true, room.bleach); k.userData.A.talk = i % 2; if (i === 2) CAST.kid = { p: k }; }
+    for (let i = 0; i < spots.length; i++) { const [x, t] = spots[i], s = room.spots.seats[t]; const k = await person(BEE_KIDS[i], [x, s.y - SIT_KID, s.z + 0.03], (Math.random() - 0.5) * 0.4, true, room.bleach); k.userData.A.talk = i % 2; if (i === 2) CAST.kid = { p: k }; }
     shot('open', true);
   });
   await talk([

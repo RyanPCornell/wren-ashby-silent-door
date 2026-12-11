@@ -61,3 +61,11 @@ Caps textures at 1024 px, thumbnail at 128 px, and drops all-zero morph data (ab
 - Mr. Delgado: copy of Dad's project, hair #1E1A18, skin #B07A55 / #8A5A3E / #C89470; whole set tan double-breasted coat + olive trousers. No glasses (VRoid has none built in).
 - Ms. Pruitt: Fem base, face set row 2 right, tied-back low ponytail (no bun preset) #A8A6A2; whole set long black dress with white collar.
 - prologue.js: ADULT entries are .vrm URLs; person() loads a string with makeVRMPerson. Seated grown-ups still use SIT_ADULT 0.185.
+
+## Full Book 1 cast (Dec 11 2026)
+Built by copying a starter project and changing hair, skin and outfit set: boys from theo-project, girls from ada-project, men from dad-project, women from mom-project. All export as VRM 1.0, Creators "Wren Ashby and the Silent Door", then `tools/shrink_vrm.py` (1024 px).
+- Maple Street: gus (red messy #B8502A, floral shirt, jeans), kid-a (long black, dark skin, green hoodie + long skirt), kid-b (blond short, dark shirt, khakis), kid-c (blonde bob, denim jacket + long cream dress), kid-d (dark skin, messy black, patterned shirt, denim shorts).
+- Quillmoor students stu-a..d: school uniforms; js/cast.js recolors blazers to their Ink (ember, tide, starlight, moss) with `meet('stu-b', { ink: 'moss' })`.
+- Staff: vale (silver long, black long dress, tinted violet in code), quibble (sandy gray tousled, cream sweater), brack (braided chestnut, scaled 1.3 in code), nightingale (long black, tan coat, tinted charcoal), ashgrove (blazer + tie), thimble (white hair, ghost material in code), fernhollow (wavy, green hoodie + long skirt), wexley (black bob, navy tracksuit).
+- Others: grandma (white bob, cream sweater + long plaid skirt), bellweather (gray, navy tracksuit tinted conductor navy), librarian (Mrs. Okafor-Lind), towns-m, towns-f.
+- Rejected: any shorts or short-skirt set for kids or staff; the red tracksuit-with-shorts for Wexley.

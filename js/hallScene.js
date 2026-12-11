@@ -8,7 +8,7 @@ import { INKS } from './tex.js';
 import { makeFX, makeSpellUI } from './spell.js';
 import { WORDS } from './block.js';
 const SEAT_OUT = 1.02, SEAT_Y = 0.36;
-import { makeVRMPerson } from './vrm.js?v=4';
+import { makeVRMPerson } from './vrm.js?v=6';
 
 const E = makeEngine(document.getElementById('c'));
 const hall = buildHall(E);

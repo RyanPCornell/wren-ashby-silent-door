@@ -101,6 +101,14 @@ export async function makeVRMPerson(url, o = {}) {
   };
   root.setTime = (n, time) => { play(n, 0); acts[n].time = time; mixer.update(0); vrm.update(0); };
   const hand = vrm.humanoid.getNormalizedBoneNode('rightHand');
-  root.userData = { vrm, A, acts, mixer, play, hand, model: vrm.scene };
+  // attach(bone, mesh, off): parent a prop to a raw VRM bone; off = model-space offset from the bone at rest
+  vrm.scene.updateMatrixWorld(true);
+  const attach = (boneName, mesh, off = new THREE.Vector3(), quat = new THREE.Quaternion()) => {
+    const b = vrm.humanoid.getRawBoneNode(boneName); const bw = b.matrixWorld.clone(), p = new THREE.Vector3().setFromMatrixPosition(bw).add(off);
+    const local = bw.invert().multiply(new THREE.Matrix4().compose(p, quat, mesh.scale.clone()));
+    local.decompose(mesh.position, mesh.quaternion, mesh.scale); b.add(mesh); return mesh;
+  };
+  root.dispose = () => VRMUtils.deepDispose(vrm.scene);
+  root.userData = { vrm, A, acts, mixer, play, hand, attach, model: vrm.scene };
   return root;
 }

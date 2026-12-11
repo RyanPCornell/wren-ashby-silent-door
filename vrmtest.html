@@ -9,7 +9,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeVRMPerson } from './js/vrm.js?v=3';
+import { makeVRMPerson } from './js/vrm.js?v=6';
 const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
 R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true;
 const S = new THREE.Scene(); S.background = new THREE.Color('#2a2438');

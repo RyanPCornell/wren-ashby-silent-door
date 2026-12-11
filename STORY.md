@@ -123,3 +123,10 @@ These are web games, built for iPad first:
 - everything is touch controls
 - there is a large on-screen spelling keyboard
 - the graphics adjust to keep the frame rate smooth
+
+## Full Book 1 cast (models)
+VRoid people (assets/vrm/, recipe in VROID_RECIPE.md):
+- Kids: Wren, Theo, Mibs, Ada, Cordelia; Gus; Maple Street classmates (kid-a..kid-d); Quillmoor students (stu-a..stu-d, Ink colors set in code).
+- Grown-ups: Mom, Dad, Mr. Delgado, Ms. Pruitt; Archmistress Seraphine Vale; Professors Barnaby Quibble (Spellcraft), Hilda Brack (Beastlore, scaled up in code), Vesper Nightingale (Ink Alchemy), Rowan Ashgrove (Counterspelling), Thimble (Lost Words, ghost shader in code), Juniper Fernhollow (Greenwords), Coach Talia Wexley (Quillcraft and Quillball); Grandma Rosalind Ashby (in the glimmerfox memory); Mr. Bellweather the Lantern Line conductor; Mrs. Okafor-Lind the town librarian; two townsfolk.
+Code-built creatures (js/creatures.js): Sir Reginald (toad), Professor Plod (tortoise), the snack-cart sloth, inkpups, glimmerfox, Margin the library dragon, snickerwing moths, a puddle-whale, a quilltail griffin, the bookworm, the book golem, and the four Ink creatures.
+The Unspeller is an effect (a storm of crossed-out letters), not a model.
