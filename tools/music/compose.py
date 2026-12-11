@@ -12,7 +12,8 @@ OUT = os.path.join(HERE, '..', '..', 'assets', 'music')
 
 CH = {'Dm': 'D F A', 'C': 'C E G', 'A': 'A C# E', 'A7': 'A C# E G', 'Gm': 'G Bb D', 'F': 'F A C', 'C7': 'C E G Bb', 'Bb': 'Bb D F',
       'D': 'D F# A', 'Bm': 'B D F#', 'G': 'G B D', 'Em': 'E G B', 'Am': 'A C E', 'B7': 'B D# F# A', 'Cmaj7': 'C E G B',
-      'Amadd9': 'A C E B', 'Emadd9': 'E G B F#', 'Fmaj7': 'F A C E', 'Dsus': 'D G A', 'Asus': 'A D E'}
+      'Amadd9': 'A C E B', 'Emadd9': 'E G B F#', 'Fmaj7': 'F A C E', 'Dsus': 'D G A', 'Asus': 'A D E',
+      'Eb': 'Eb G Bb', 'Cm': 'C Eb G', 'D7': 'D F# A C'}
 
 
 def notes(ch, octs):
@@ -251,7 +252,38 @@ def home():
     render('home', sc, wet=0.28, room=2.4)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home)
+# ====================================================================== 6. The Book Golem (a spell battle)
+# G minor, driving: a cello ostinato in eighths, string stabs, a horn call, then a trumpet fanfare.
+BAT_CH = ['Gm', 'Gm', 'Eb', 'D', 'Gm', 'Gm', 'Eb', 'D', 'Cm', 'Gm', 'Eb', 'D', 'Gm', 'Bb', 'F', 'Gm', 'Eb', 'F', 'Gm', 'D', 'Eb', 'F', 'D7', 'D7']
+BAT_HORN = [('G4', 2), ('A4', 1), ('Bb4', 1), ('D5', 3), ('C5', 1), ('Bb4', 1), ('A4', 1), ('G4', 1), ('F#4', 1), ('G4', 4),
+            ('G4', 2), ('A4', 1), ('Bb4', 1), ('Eb5', 3), ('D5', 1), ('C5', 1.5), ('Bb4', 0.5), ('A4', 2), ('D5', 4)]
+BAT_FAN = [('D5', 0.5), ('D5', 0.5), ('G5', 1), ('F5', 1), ('D5', 1), ('Bb4', 2), ('C5', 1), ('D5', 1), ('C5', 0.5), ('Bb4', 0.5), ('A4', 1), ('C5', 2), ('F5', 2),
+           ('D5', 0.5), ('D5', 0.5), ('G5', 1), ('Bb5', 1), ('A5', 1), ('G5', 2), ('F5', 1), ('Eb5', 1), ('D5', 2), ('C5', 1), ('A4', 1), ('D5', 4)]
+
+
+def battle():
+    sc = Score(132, 4, 24)
+    for i, ch in enumerate(BAT_CH):
+        b = 1 + i; r = root(ch, 2); fifth = notes(ch, [2, 3, 3])[2]
+        for k, m in enumerate([r, r, fifth, r, notes(ch, [2, 3])[1], r, fifth, r]):
+            sc.note('cello', b, 1 + k * 0.5, 0.45, m, 0.62 if k % 2 == 0 else 0.45, -0.15, attack=0.02, release=0.12)
+        for beat in (1, 2.5, 4):
+            sc.chord('strings', b, beat, 0.5, notes(ch, [4, 4, 5]), 0.42, 0.2, 0.9, attack=0.02, release=0.18)
+        sc.note('timpani', b, 1, 1, r, 0.55); sc.note('timpani', b, 3, 1, r, 0.4)
+        if i % 4 == 3: [sc.note('timpani', b, 4 + k * 0.25, 0.25, root(ch, 2), 0.35 + k * 0.1) for k in range(4)]
+    sc.line('horn', 5, 1, BAT_HORN, 0.62, -0.3, 1.0)
+    sc.line('horn', 5, 1, up(BAT_HORN, -12), 0.4, 0.3, 0.6)
+    sc.line('trumpet', 13, 1, BAT_FAN, 0.55, 0.15, 0.9)
+    sc.line('strings', 13, 1, up(BAT_FAN, 12), 0.3, -0.2, 0.6, attack=0.05)
+    for b in (13, 17, 21):
+        pad(sc, 'choir', b, 4, BAT_CH[b - 1], [4, 4, 5], 0.16, gain=0.7, attack=0.6, release=1.0)
+    for b in (1, 9, 17):
+        sc.raw(cymbal_swell(3.5, 0.35), b + 2)
+    sc.raw(timp_roll(73.4, 1.8, 0.2, 0.9), 24, 1)
+    render('battle', sc, wet=0.26, room=2.2, bright=5600)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()

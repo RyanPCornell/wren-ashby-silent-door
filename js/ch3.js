@@ -600,8 +600,8 @@ function endCard() {
   let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem('wren1-spelled') || '{}')).length; } catch (e) {}
   document.body.classList.remove('roam'); $('hud').classList.add('hide');
   $('end').querySelector('div').innerHTML = `<div class="kick">END OF CHAPTER 3</div><h2>Next: The Night of Lanterns</h2>
-    <p>At the autumn festival, a runaway book golem stomps through the library, and the friends fight their first real spell battle. Chapter 4 is still being built. You have spelled <b>${n}</b> bee words so far.</p>
-    <div class="btns"><a class="btn" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 3 again</button></div>`;
+    <p>At the autumn festival, a runaway book golem stomps through the library, and the friends fight their first real spell battle. You have spelled <b>${n}</b> bee words so far.</p>
+    <div class="btns"><a class="btn" href="#ch4">Begin Chapter 4</a><button class="btn ghost" id="again">Play Chapter 3 again</button></div>`;
   $('end').classList.add('show'); music.cue('theme');
   $('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 }
