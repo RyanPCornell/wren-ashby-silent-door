@@ -8,6 +8,7 @@ import { makeStory, V3, wait, SIT_KID } from './story.js?v=4';
 import { buildRooms1 } from './rooms1.js?v=4';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
+import { music } from './music.js?v=1';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch1';
@@ -53,6 +54,7 @@ const save = n => { try { localStorage.setItem(KEY, JSON.stringify({ scene: n })
 
 // ================================================================ 1. The old town library, one minute to midnight
 async function sceneLibrary() {
+  music.cue('mystery');
   let mom, dad, lib; const room = R.library, D = room.door.userData;
   await card('Friday, 11:59 at Night', 'The old town library, Maple Street', async () => {
     enter('library'); clearPeople(); S.quill.visible = false; place(wren, room.spots.wren);
@@ -105,6 +107,7 @@ async function sceneLibrary() {
 
 // ================================================================ 2. Platform Midnight
 async function scenePlatform() {
+  music.cue('theme');
   let mom, dad, bell, theo, toad; const room = R.platform, T = room.train, TS = T.userData.S;
   await card('Platform Midnight', 'Down the ticklish stairs, under the library', async () => {
     enter('platform'); clearPeople(); S.quill.visible = true; place(wren, room.spots.wren);
@@ -176,6 +179,7 @@ async function scenePlatform() {
 
 // ================================================================ 3. A compartment on the Lantern Line
 async function sceneTrain() {
+  music.cue('journey');
   let theo, mibs, ada, cordelia, toad, sloth, cart; const room = R.compartment, C = room.C;
   const seat = (sp) => [sp[0], sp[1] + 0.05 - SIT_KID, sp[2]];
   await card('The Lantern Line', 'Somewhere past the edge of the map', async () => {
@@ -276,6 +280,7 @@ function makeSocks() {
 
 // ================================================================ 4. Lake Inkwell, by lantern-boat
 async function sceneLake() {
+  music.cue('theme', { fade: 4 });
   let theo, mibs, ada, toad, whale; const room = R.lake, B = room.boat, L = room.L;
   const seat = sp => [sp[0], sp[1] + 0.03 - SIT_KID, sp[2]];
   await card('Lake Inkwell', 'The last mile, by lantern-boat', async () => {
@@ -354,6 +359,7 @@ enter('library'); place(wren, R.library.spots.wren); shot([[2.6, 1.7, 3.6], [-0.
 $('loading').remove();
 let at = 0; try { at = (JSON.parse(localStorage.getItem(KEY) || '{}').scene) || 0; } catch (e) {}
 const jump = new URLSearchParams(location.search).get('scene'); if (jump !== null) at = Math.max(0, Math.min(3, +jump)); // ?scene=0..3 for testing
+music.cue('theme');
 const RUN = [sceneLibrary, scenePlatform, sceneTrain, sceneLake];
 const startBtn = $('start'); startBtn.disabled = false;
 startBtn.textContent = at > 0 && at < 4 ? 'Continue Chapter 1' : 'Begin Chapter 1';

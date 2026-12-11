@@ -9,6 +9,7 @@ import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
 import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=4';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
+import { music } from './music.js?v=1';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch2';
@@ -235,6 +236,7 @@ async function headTable(withVale) {
 
 // ================================================================ 1. Into the Hall of Echoes
 async function sceneEnter() {
+  music.cue('hall');
   await card('The Hall of Echoes', 'Quillmoor Academy, the first night', async () => {
     enter('hall'); clearPeople(); S.quill.visible = true; setStars(0); exposure(1.05); echoesOn = true;
     // the first-years come down the carpet in pairs
@@ -293,6 +295,7 @@ async function sceneEnter() {
 
 // ================================================================ 2. The Inking
 async function sceneInking() {
+  music.cue('hall');
   await card('The Inking', 'One name, one quill, four Inks', async () => {
     enter('hall'); clearPeople(); S.quill.visible = true; setStars(6, 0.85); exposure(1.05); echoesOn = true;
     inkTop.material.opacity = 0; beam.material.opacity = 0; inkLight.intensity = 0;
@@ -359,10 +362,11 @@ async function sceneInking() {
   await ask('ashby', 'Write your family name with the Founders’ Quill', tries => tries > 1 ? 'It’s the name on your Quillmoor letter: <b>A, S, H, B, Y</b>.' : 'Not quite! Your family name, the same as Grandma Rosalind’s.', 'well');
   wren.userData.A.cast = 0.9; await writeName('Wren Ashby'); await wait(0.7);
   // ---- black
-  inkTop.material.color.set(INKC.black); FX.silence();
+  inkTop.material.color.set(INKC.black); FX.silence(); music.cue(null, { fade: 1.2 });
   await tween(1.6, k => { inkTop.material.opacity = k; exposure(1.05 - k * 0.62); });
   nameSp.userData.draw(1, '#16101e', '#8a6ae8');
   echoesOn = false;
+  setTimeout(() => music.cue('mystery', { fade: 6 }), 9000);   // after the silence, something stirs
   await talk([
     [null, 'The ink turned black. Not dark blue, not deep purple. Black, like the space between the stars.', { shot: 'well' }],
     [null, 'And the Hall of Echoes, which had not been quiet for three hundred years, went completely silent.', { shot: 'dark' }],
@@ -389,7 +393,7 @@ async function sceneInking() {
         nameSp && nameSp.userData.draw(1, '#ffffff', INKC.starlight); FX.chime(880);
         tween(2.2, k => { exposure(0.43 + k * 0.62); beam.material.opacity = 0.75 * k; inkLight.intensity = 4.5 * k; hall.sky.uFlood.value.set(INKC.starlight).multiplyScalar(0.18 * Math.sin(k * Math.PI)); });
         hall.flare.col.set(INKC.starlight); hall.flare.amt = 1; hall.flare.rise = 1;
-        echoesOn = true; setTimeout(() => cheer('starlight', 1.6), 900);
+        echoesOn = true; setTimeout(() => cheer('starlight', 1.6), 900); music.cue('theme', { fade: 1.5, from: 34.6 });   // straight into the full orchestra
       }, 900);
     },
     weak: m => `The black ink ripples, then goes still. A ${m}-word spell is not enough to wake it. It needs a Blaze: <b>7</b> in a row!`,
@@ -434,6 +438,7 @@ function makeFlower() {
 }
 const SEAT = { ada: 6.75, wren: 7.8, theo: 8.85, mibs: 9.9 }, BENCH_X = 3.2 - 1.02, TOP = 0.87;
 async function sceneFeast() {
+  music.cue('home');
   await card('The Welcome Feast', 'The Starlight table', async () => {
     enter('hall'); clearPeople(); S.quill.visible = true; setStars(6, 0.85); exposure(1.05); echoesOn = true; hall.flare.amt = 0;
     inkTop.material.opacity = 0; beam.material.opacity = 0; inkLight.intensity = 0; clearName();
@@ -532,6 +537,7 @@ enter('hall'); place(wren, [0.6, 0, 3, Math.PI]); shot('hallWide', true);
 $('loading').remove();
 let at = 0; try { at = (JSON.parse(localStorage.getItem(KEY) || '{}').scene) || 0; } catch (e) {}
 const jump = new URLSearchParams(location.search).get('scene'); if (jump !== null) at = Math.max(0, Math.min(2, +jump)); // ?scene=0..2 for testing
+music.cue('theme');
 const RUN = [sceneEnter, sceneInking, sceneFeast];
 const startBtn = $('start'); startBtn.disabled = false;
 startBtn.textContent = at > 0 && at < 3 ? 'Continue Chapter 2' : 'Begin Chapter 2';

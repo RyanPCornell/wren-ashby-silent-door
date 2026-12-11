@@ -9,6 +9,7 @@ import { makeSpellUI } from './spell.js?v=4';
 import { WORDS } from './block.js';
 import { buildRooms } from './rooms.js?v=2';
 import { makeCat, makeHat, makeCandyRain, makeBread, makeCrane, SND } from './props.js?v=1';
+import { music } from './music.js?v=1';
 
 const $ = id => document.getElementById(id), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
@@ -125,6 +126,7 @@ async function practice(label) {
 
 // ================================================================ 1. Saturday morning, Wren's bedroom
 async function sceneBedroom() {
+  music.cue('home');
   await card('Saturday Morning', 'Wren’s room, thirty-seven days before the District Spelling Bee', async () => {
     enter('bedroom'); clearPeople(); place(wren, room.spots.wren);
     const cat = makeCat(); const b = room.spots.bed; cat.position.set(b[0] + 0.1, b[1], b[2] + 0.3); cat.rotation.y = 0.5; room.g.add(cat); tickers.add(cat.tick); people.push(cat); CAST.pudding = { p: cat }; room.cat = cat;
@@ -251,6 +253,7 @@ async function sceneGym() {
 
 // ================================================================ 4. Thursday night, dinner, and the truth
 async function sceneKitchen() {
+  music.cue('theme', { fade: 4 });
   let mom, dad, bread, cat;
   await card('Thursday Night', 'Dinner at the Ashbys’', async () => {
     enter('kitchen'); clearPeople();
@@ -342,6 +345,7 @@ enter('bedroom'); place(wren, room.spots.wren); shot([[0.9, 1.3, 2.0], [-0.2, 1.
 $('loading').remove();
 let at = 0; try { at = (JSON.parse(localStorage.getItem(KEY) || '{}').scene) || 0; } catch (e) {}
 const jump = new URLSearchParams(location.search).get('scene'); if (jump !== null) at = Math.max(0, Math.min(3, +jump)); // ?scene=0..3 for testing
+music.cue('theme');
 const RUN = [sceneBedroom, sceneClassroom, sceneGym, sceneKitchen];
 const startBtn = $('start'); startBtn.disabled = false;
 startBtn.textContent = at > 0 && at < 4 ? 'Continue the Prologue' : 'Begin the Prologue';

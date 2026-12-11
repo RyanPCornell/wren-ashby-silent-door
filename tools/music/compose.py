@@ -1,0 +1,257 @@
+"""The Wren Ashby score: five original pieces in the style of a magical-school film score
+(celesta, waltz time, harp, strings, horns, choir). Every melody here is new.
+
+    python3 tools/music/compose.py            # renders all tracks into assets/music/*.m4a
+    python3 tools/music/compose.py theme      # just one
+"""
+import os, sys, subprocess
+from synth import Score, write_wav, chime_wind, cymbal_swell, timp_roll
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', '..', 'assets', 'music')
+
+CH = {'Dm': 'D F A', 'C': 'C E G', 'A': 'A C# E', 'A7': 'A C# E G', 'Gm': 'G Bb D', 'F': 'F A C', 'C7': 'C E G Bb', 'Bb': 'Bb D F',
+      'D': 'D F# A', 'Bm': 'B D F#', 'G': 'G B D', 'Em': 'E G B', 'Am': 'A C E', 'B7': 'B D# F# A', 'Cmaj7': 'C E G B',
+      'Amadd9': 'A C E B', 'Emadd9': 'E G B F#', 'Fmaj7': 'F A C E', 'Dsus': 'D G A', 'Asus': 'A D E'}
+
+
+def notes(ch, octs):
+    """chord name + list of octaves for each chord tone in order -> ['D3', 'F3', ...]"""
+    tones = CH[ch].split()
+    return [f'{tones[i % len(tones)]}{o}' for i, o in enumerate(octs)]
+
+
+def root(ch, o):
+    return f"{CH[ch].split()[0]}{o}"
+
+
+def pad(sc, inst, bar, nbars, ch, octs, vel=0.4, pan=0.0, gain=1.0, **kw):
+    sc.chord(inst, bar, 1, nbars * sc.bpb, notes(ch, octs), vel, pan, gain, **kw)
+
+
+def waltz(sc, bar, ch, vel=0.55, bass=2, gain=1.0):
+    sc.note('pizz', bar, 1, 1, root(ch, bass), vel, -0.2, gain * 1.0)
+    for b in (2, 3):
+        sc.chord('harp', bar, b, 1, notes(ch, [4, 4, 4])[:3], vel * 0.8, 0.25, gain * 0.9)
+
+
+def arp(sc, inst, bar, ch, octs, step=0.5, vel=0.5, pan=0.0, gain=1.0, beats=None):
+    ns = notes(ch, octs); beats = beats or sc.bpb
+    k = 0; b = 0.0
+    while b < beats - 1e-6:
+        sc.note(inst, bar, 1 + b, step * 2, ns[k % len(ns)], vel, pan, gain)
+        k += 1; b += step
+
+
+def render(name, sc, **kw):
+    os.makedirs(OUT, exist_ok=True)
+    st = sc.render(**kw)
+    wav = os.path.join(OUT, name + '.wav'); write_wav(wav, st)
+    m4a = os.path.join(OUT, name + '.m4a')
+    # every track to the same loudness (-16 LUFS, quiet enough to sit under the dialogue)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:linear=true', '-ar', '44100',
+                    '-c:a', 'aac', '-b:a', '128k', m4a], check=True)
+    os.remove(wav)
+    print(f'{name}: {sc.length:.1f} s -> {m4a}')
+
+
+# ====================================================================== 1. Quillmoor (the main theme)
+# D minor waltz. A celesta tells the tune alone first, then the whole orchestra takes it.
+THEME_A = [('A4', 1), ('D5', 1), ('F5', 1), ('E5', 2), ('D5', 1), ('C#5', 1), ('D5', 1), ('E5', 1), ('A4', 3),
+           ('Bb4', 1), ('D5', 1), ('G5', 1), ('F5', 2), ('E5', 1), ('D5', 1), ('F5', 0.5), ('E5', 0.5), ('C#5', 1), ('D5', 3)]
+THEME_B = [('C5', 1), ('F5', 1), ('A5', 1), ('G5', 2), ('F5', 1), ('E5', 1), ('G5', 1), ('Bb5', 1), ('A5', 3),
+           ('Bb5', 1), ('A5', 1), ('G5', 1), ('F5', 1), ('E5', 1), ('D5', 1), ('C#5', 1), ('E5', 1), ('A5', 1), ('D5', 3)]
+THEME_CH = ['Dm', 'C', 'A', 'A', 'Gm', 'Dm', 'A7', 'Dm', 'F', 'C', 'C7', 'F', 'Gm', 'Dm', 'A7', 'Dm']
+
+
+def up(line, n=12):
+    from synth import midi
+    return [(None if a is None else midi(a) + n, b) for a, b in line]
+
+
+def theme():
+    sc = Score(104, 3, 40)
+    # intro: a celesta turning in the dark, strings breathing underneath
+    for i, ch in enumerate(['Dm', 'Bb', 'Gm', 'A']):
+        arp(sc, 'celesta', 1 + i, ch, [5, 5, 5, 6, 5, 5], 0.5, 0.42, 0.25)
+        pad(sc, 'strings', 1 + i, 1, ch, [3, 3, 4], 0.22, gain=0.9)
+    sc.raw(chime_wind(10, 0.35), 1)
+    # A+B on celesta with harp waltz
+    sc.line('celesta', 5, 1, THEME_A + THEME_B, 0.62, 0.15)
+    sc.line('flute', 13, 1, THEME_B, 0.28, -0.3, 0.6)
+    for i, ch in enumerate(THEME_CH):
+        waltz(sc, 5 + i, ch, 0.42)
+        pad(sc, 'strings', 5 + i, 1, ch, [3, 4, 4], 0.2, gain=0.8)
+    # the full orchestra
+    sc.raw(cymbal_swell(3 * 60 / 104 * 2, 0.6), 19)
+    sc.line('strings', 21, 1, THEME_A + THEME_B, 0.62, -0.15, 1.15, attack=0.08)
+    sc.line('strings', 21, 1, up(THEME_A + THEME_B), 0.38, 0.25, 0.55, attack=0.1)
+    sc.line('celesta', 21, 1, up(THEME_A + THEME_B), 0.35, 0.35, 0.4)
+    counter = ['F4', 'G4', 'E4', 'E4', 'D4', 'F4', 'E4', 'F4', 'A4', 'G4', 'Bb4', 'A4', 'Bb4', 'A4', 'G4', 'F4']
+    for i, ch in enumerate(THEME_CH):
+        b = 21 + i
+        sc.note('horn', b, 1, 3, counter[i], 0.5, -0.35, 0.8)
+        sc.note('cello', b, 1, 3, root(ch, 2), 0.55, -0.1, 1.0)
+        sc.note('pizz', b, 2, 1, root(ch, 3), 0.35, 0.2); sc.note('pizz', b, 3, 1, root(ch, 3), 0.3, 0.2)
+        pad(sc, 'choir', b, 1, ch, [4, 4, 5], 0.26, gain=0.7)
+        if i in (0, 8): sc.note('timpani', b, 1, 1, 'D2' if i == 0 else 'F2', 0.7)
+    sc.raw(timp_roll(*[2 ** ((38 - 69) / 12) * 440], dur=3 * 60 / 104 * 1.8, v0=0.15, v1=0.7), 35, 1.5)
+    # coda: the celesta again, alone, and back to the start
+    for i, ch in enumerate(['Dm', 'Gm', 'Dm', 'A']):
+        arp(sc, 'celesta', 37 + i, ch, [5, 5, 5, 6, 5, 5], 0.5, 0.36 - i * 0.04, 0.25)
+        pad(sc, 'strings', 37 + i, 1, ch, [2, 3, 4], 0.2, gain=0.8)
+    render('theme', sc)
+
+
+# ====================================================================== 2. The Hall of Echoes (a processional)
+HALL_A = [('D5', 2), ('A4', 1), ('D5', 1), ('F#5', 3), ('E5', 1), ('D5', 1), ('E5', 1), ('F#5', 1), ('G5', 1), ('A5', 4),
+          ('B5', 2), ('A5', 1), ('G5', 1), ('F#5', 2), ('E5', 2), ('G5', 1), ('F#5', 1), ('E5', 1), ('C#5', 1), ('D5', 4)]
+HALL_ACH = ['D', 'Bm', 'G', 'A', 'G', 'D', 'A7', 'D']
+HALL_B = [('F#5', 1.5), ('E5', 0.5), ('D5', 1), ('B4', 1), ('C#5', 2), ('A4', 2), ('D5', 1.5), ('C#5', 0.5), ('B4', 1), ('G4', 1), ('A4', 4),
+          ('B4', 1), ('C#5', 1), ('D5', 1), ('E5', 1), ('F#5', 2), ('D5', 2), ('E5', 1.5), ('F#5', 0.5), ('E5', 1), ('C#5', 1), ('D5', 2), ('A4', 2)]
+HALL_BCH = ['Bm', 'A', 'G', 'A', 'G', 'D', 'A', 'D']
+
+
+def hall():
+    sc = Score(80, 4, 28)
+    # fanfare
+    sc.line('trumpet', 1, 1, [('D4', 2 / 3), ('A4', 2 / 3), ('D5', 2 / 3), ('F#5', 2), ('A4', 1), ('D5', 3), (None, 1)], 0.6, 0.2, 0.8)
+    sc.line('horn', 1, 1, [('D3', 2 / 3), ('A3', 2 / 3), ('D4', 2 / 3), ('A4', 2), ('F#4', 1), ('F#4', 3)], 0.55, -0.3, 0.8)
+    sc.note('timpani', 1, 1, 1, 'D2', 0.8); sc.note('timpani', 1, 3, 1, 'A1', 0.6); sc.note('timpani', 2, 1, 1, 'D2', 0.8)
+    pad(sc, 'strings', 1, 2, 'D', [2, 3, 4], 0.3)
+    # A: horns and violas sing it, choir underneath
+    sc.line('horn', 3, 1, HALL_A, 0.6, -0.2, 1.0)
+    sc.line('strings', 3, 1, HALL_A, 0.4, 0.2, 0.7, attack=0.12)
+    for i, ch in enumerate(HALL_ACH):
+        b = 3 + i
+        pad(sc, 'choir', b, 1, ch, [3, 4, 4], 0.3, gain=0.8)
+        sc.note('cello', b, 1, 4, root(ch, 2), 0.55)
+        sc.note('timpani', b, 1, 1, root(ch, 2) if ch[0] in 'DGA' else 'D2', 0.45)
+        arp(sc, 'harp', b, ch, [4, 4, 4, 5], 0.5, 0.3, 0.4)
+    # B: quiet, warm, a little secret
+    sc.line('celesta', 11, 1, HALL_B, 0.55, 0.2)
+    sc.line('flute', 11, 1, HALL_B, 0.3, -0.3, 0.7)
+    for i, ch in enumerate(HALL_BCH):
+        b = 11 + i
+        pad(sc, 'strings', b, 1, ch, [3, 3, 4], 0.26, gain=0.9)
+        arp(sc, 'harp', b, ch, [3, 4, 4, 5, 4, 4, 5, 4], 0.5, 0.35, -0.2, 0.7)
+        sc.note('pizz', b, 1, 1, root(ch, 2), 0.45)
+    sc.raw(chime_wind(10, 0.3), 11)
+    # A again, everyone
+    sc.raw(cymbal_swell(60 / 80 * 4, 0.6), 18)
+    sc.line('strings', 19, 1, HALL_A, 0.65, -0.2, 1.1, attack=0.07)
+    sc.line('strings', 19, 1, up(HALL_A), 0.4, 0.25, 0.6, attack=0.1)
+    sc.line('trumpet', 19, 1, HALL_A, 0.5, 0.1, 0.55)
+    counter = [('A4', 4), ('B4', 4), ('B4', 4), ('C#5', 4), ('D5', 4), ('A4', 4), ('A4', 2), ('G4', 2), ('F#4', 4)]
+    sc.line('horn', 19, 1, counter, 0.55, -0.4, 0.9)
+    for i, ch in enumerate(HALL_ACH):
+        b = 19 + i
+        pad(sc, 'choir', b, 1, ch, [4, 4, 5], 0.32, gain=0.8)
+        sc.note('cello', b, 1, 4, root(ch, 2), 0.6)
+        sc.note('timpani', b, 1, 1, root(ch, 2) if ch[0] in 'DGA' else 'D2', 0.55); sc.note('timpani', b, 3, 1, root(ch, 2) if ch[0] in 'DGA' else 'D2', 0.35)
+    pad(sc, 'strings', 27, 2, 'D', [2, 3, 4, 4], 0.4)
+    pad(sc, 'choir', 27, 2, 'D', [4, 4, 5], 0.3)
+    sc.raw(timp_roll(73.4, 60 / 80 * 6, 0.1, 0.55), 27, 2)
+    render('hall', sc)
+
+
+# ====================================================================== 3. The Lantern Line (a train that runs on words)
+JOURNEY = [('D5', 3), ('B4', 2), ('C#5', 1), ('D5', 2), ('E5', 1), ('F#5', 3), ('G5', 2), ('F#5', 1), ('E5', 2), ('D5', 1), ('E5', 6),
+           ('C5', 3), ('A4', 2), ('B4', 1), ('C5', 2), ('D5', 1), ('E5', 3), ('D5', 2), ('C5', 1), ('B4', 2), ('A4', 1), ('G4', 6)]
+JOURNEY_CH = ['G', 'D', 'C', 'A', 'Am', 'C', 'D', 'G']
+
+
+def wheels(sc, bar, ch, vel=0.4):
+    r = CH[ch].split(); pat = [r[0] + '3', r[2] + '3', r[0] + '4', r[2] + '3', r[1] + '3', r[2] + '3']
+    for k, nm in enumerate(pat):
+        sc.note('pizz', bar, 1 + k, 1, nm, vel * (1.0 if k in (0, 3) else 0.7), 0.2 if k % 2 else -0.2)
+
+
+def journey():
+    sc = Score(204, 6, 28)       # counted in eighth notes, two big beats a bar
+    for b in (1, 2):
+        wheels(sc, b, 'G', 0.45); sc.note('cello', b, 1, 6, 'G2', 0.4)
+    sc.raw(chime_wind(4, 0.3), 1)
+    for half, (inst, start, vel) in enumerate([('clarinet', 3, 0.6), ('strings', 11, 0.55), ('celesta', 19, 0.5)]):
+        line = JOURNEY if half < 2 else up(JOURNEY)
+        sc.line(inst, start, 1, line, vel, -0.15, 1.0, **({'attack': 0.05} if inst == 'strings' else {}))
+        if half == 0: sc.line('flute', start, 1, up(JOURNEY), 0.22, 0.3, 0.5)
+        if half == 1: sc.line('glock', start, 1, up(JOURNEY), 0.3, 0.4, 0.5)
+        if half == 2: sc.line('flute', start, 1, JOURNEY, 0.3, 0.3, 0.6)
+        for i, ch in enumerate(JOURNEY_CH):
+            b = start + i
+            wheels(sc, b, ch, 0.42 if half != 1 else 0.5)
+            sc.note('cello', b, 1, 6, root(ch, 2), 0.42)
+            if half == 1:
+                pad(sc, 'horn', b, 1, ch, [3, 4, 4], 0.32, gain=0.7)
+            else:
+                pad(sc, 'strings', b, 1, ch, [3, 4, 4], 0.2, gain=0.7)
+    for b in (27, 28):
+        wheels(sc, b, 'G', 0.4); sc.note('cello', b, 1, 6, 'G2', 0.35)
+    sc.raw(chime_wind(4, 0.25, 2093), 27)
+    render('journey', sc, wet=0.26, room=2.2)
+
+
+# ====================================================================== 4. Mystery (midnight doors, black ink, things not yet understood)
+def mystery():
+    sc = Score(60, 4, 16)
+    plan = [('Emadd9', 4), ('Cmaj7', 4), ('Amadd9', 4), ('Fmaj7', 2), ('B7', 2)]
+    b = 1
+    for ch, nb in plan:
+        pad(sc, 'strings', b, nb, ch, [3, 3, 4, 4], 0.22, gain=0.9, attack=1.2, release=1.5)
+        sc.note('cello', b, 1, nb * 4, 'E2' if ch != 'B7' else 'B1', 0.4, attack=1.0)
+        b += nb
+    motif = [('B4', 1), ('E5', 1), ('G5', 1.5), ('F#5', 0.5), ('D#5', 3), (None, 1)]
+    motif2 = [('C5', 1), ('E5', 1), ('B5', 1.5), ('A5', 0.5), ('F#5', 3), (None, 1)]
+    sc.line('celesta', 3, 1, motif, 0.5, 0.25)
+    sc.line('celesta', 7, 1, motif2, 0.5, 0.25)
+    sc.line('clarinet', 9, 1, [('A3', 2), ('B3', 2), ('C4', 3), ('B3', 1), ('A3', 4), ('G#3', 4)], 0.45, -0.25)
+    sc.line('celesta', 13, 1, [('F5', 1), ('A5', 1), ('E6', 2), ('D#6', 2), ('B5', 2)], 0.45, 0.3)
+    pad(sc, 'choir', 9, 6, 'Amadd9', [4, 5, 5], 0.14, gain=0.7, attack=2.0, release=2.0)
+    for bar in (1, 5, 9, 13):
+        sc.note('timpani', bar, 1, 1, 'E2', 0.25)
+        sc.note('harp', bar, 3, 1, 'E2', 0.5); sc.note('harp', bar, 3.5, 1, 'B2', 0.4)
+    sc.raw(chime_wind(14, 0.18, 1319), 2)
+    sc.raw(cymbal_swell(4, 0.3), 12)
+    render('mystery', sc, wet=0.4, room=3.6, bright=3800)
+
+
+# ====================================================================== 5. Maple Street (home, before Wren knows anything)
+HOME_A = [('C5', 1), ('F5', 1.5), ('G5', 0.5), ('A5', 2), ('G5', 1), ('F5', 1), ('D5', 1), ('C5', 1), ('C5', 3),
+          ('Bb4', 1), ('D5', 1.5), ('E5', 0.5), ('F5', 2), ('A5', 1), ('G5', 1), ('F5', 1), ('E5', 1), ('F5', 3)]
+HOME_ACH = ['F', 'F', 'Bb', 'C', 'C7', 'F', 'C', 'F']
+HOME_B = [('A5', 1), ('C6', 1), ('A5', 1), ('G5', 2), ('E5', 1), ('F5', 1), ('A5', 1), ('G5', 1), ('D5', 3),
+          ('Bb4', 1), ('D5', 1), ('F5', 1), ('A5', 1.5), ('G5', 0.5), ('F5', 1), ('E5', 1), ('G5', 1), ('E5', 1), ('F5', 3)]
+HOME_BCH = ['F', 'C', 'Dm', 'Bb', 'Bb', 'F', 'C7', 'F']
+
+
+def home():
+    sc = Score(92, 3, 28)
+    for b in (1, 2):
+        arp(sc, 'harp', b, 'F', [3, 4, 4, 5, 4, 4], 0.5, 0.45, 0.1)
+    sc.line('clarinet', 3, 1, HOME_A, 0.55, -0.15)
+    for i, ch in enumerate(HOME_ACH):
+        waltz(sc, 3 + i, ch, 0.4)
+        pad(sc, 'strings', 3 + i, 1, ch, [3, 4, 4], 0.18, gain=0.8)
+    sc.line('celesta', 11, 1, HOME_B, 0.55, 0.2)
+    sc.line('flute', 11, 1, HOME_B, 0.3, -0.25, 0.7)
+    for i, ch in enumerate(HOME_BCH):
+        waltz(sc, 11 + i, ch, 0.4)
+        pad(sc, 'strings', 11 + i, 1, ch, [3, 4, 4], 0.2, gain=0.8)
+    sc.line('strings', 19, 1, HOME_A, 0.5, -0.1, 1.0, attack=0.12)
+    sc.line('celesta', 19, 1, up(HOME_A), 0.25, 0.35, 0.4)
+    for i, ch in enumerate(HOME_ACH):
+        b = 19 + i
+        arp(sc, 'harp', b, ch, [3, 4, 4, 5, 4, 4], 0.5, 0.38, 0.25, 0.8)
+        sc.note('cello', b, 1, 3, root(ch, 2), 0.45)
+        sc.note('horn', b, 1, 3, notes(ch, [4, 4, 4])[1], 0.3, -0.4, 0.6)
+    for b in (27, 28):
+        arp(sc, 'harp', b, 'F', [3, 4, 4, 5, 4, 4], 0.5, 0.35, 0.1)
+        pad(sc, 'strings', b, 1, 'F', [3, 4, 4], 0.18)
+    render('home', sc, wet=0.28, room=2.4)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home)
+if __name__ == '__main__':
+    for name in (sys.argv[1:] or TRACKS):
+        TRACKS[name]()
