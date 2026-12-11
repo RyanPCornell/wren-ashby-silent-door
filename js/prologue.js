@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { meet, CLASSMATES, STUDENTS } from './cast.js?v=1';
 import { makeVRMPerson } from './vrm.js?v=6';
-import { makeSpellUI } from './spell.js?v=2';
+import { makeSpellUI } from './spell.js?v=4';
 import { WORDS } from './block.js';
-import { buildRooms } from './rooms.js?v=1';
+import { buildRooms } from './rooms.js?v=2';
 import { makeCat, makeHat, makeCandyRain, makeBread, makeCrane, SND } from './props.js?v=1';
 
 const $ = id => document.getElementById(id), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -23,7 +23,7 @@ $('title').querySelector('.card').innerHTML = `
   <p class="pro">Prologue: <i>The Ten-Word Trouble</i></p>
   <p>Wren is eight, she has read the dictionary twice, and she is the youngest speller ever to reach the District Bee. Lately, whenever she spells ten words, something impossible happens.</p>
   <div class="btns"><button class="btn" id="start" disabled>Loading...</button><button class="btn ghost hide" id="restart">Start over</button></div>
-  <a class="hallLink" href="#hall">Visit the Hall of Echoes (graphics preview)</a>`;
+  <a class="hallLink" href="#ch1">Chapter 1: The Lantern Line</a> · <a class="hallLink" href="#hall">Visit the Hall of Echoes</a>`;
 document.getElementById('hud').classList.add('hide');
 
 const E = makeEngine($('c'));

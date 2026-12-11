@@ -118,6 +118,10 @@ export function makeSpellUI(WORDS, fx, onCast) {
   let level = 1, word = null, typed = '', chain = 0, spelled = [], busy = false;
   // Practice mode (the Prologue): no casting yet. Every correct word counts toward a goal, and a miss never resets it.
   let PR = null;   // { n, goal, label, onCorrect(n, word), onDone() }
+  // Challenge mode (the chapters): cast a spell of at least `need` words. Weaker casts still go off, then she tries again.
+  let CH = null;   // { need, label, res, onWeak(n), onCast(n) }
+  // Ask mode: spell one exact answer (a ticket, a password). Not a bee word, so it isn't spoken or recorded.
+  let AS = null;   // { target, label, hint, res, tries }
   // ---- Word Tracker: every word spelled correctly is saved on this device (key wren1-spelled)
   const KEY = 'wren1-spelled'; let book = {}; try { book = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { book = {}; }
   function record(w) { const r = book[w] || { n: 0, first: new Date().toISOString().slice(0, 10) }; r.n++; book[w] = r; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} drawTracker(); }
@@ -127,13 +131,24 @@ export function makeSpellUI(WORDS, fx, onCast) {
       return `<h3>${nm} <span>${n} / ${ws.length}</span></h3><div class="words">${ws.map(w => book[w] ? `<span class="w got">${w}</span>` : `<span class="w">${'\u2022'.repeat(Math.min(w.length, 10))}</span>`).join('')}</div>`; }).join('');
   }
   const notch = $('vial').querySelectorAll('.notch');
-  function pick() { let opts = pool.filter(p => p[1] === level && !spelled.includes(p[0]) && !book[p[0]]); if (!opts.length) opts = pool.filter(p => p[1] === level && !spelled.includes(p[0])); word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; draw(); say(word); }
+  function pick() { let opts = pool.filter(p => p[1] === level && !spelled.includes(p[0]) && !book[p[0]]); if (!opts.length) opts = pool.filter(p => p[1] === level && !spelled.includes(p[0])); word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; peekStart(); say(word); }
+  // Peek: show the whole word for a few seconds so it can be studied, then hide it and spell it from memory.
+  // Typing a letter ends the peek early.
+  let peeking = false, peekT = 0;
+  function peekStart() {
+    const ms = Math.round(Math.min(4.5, 2.2 + letterCount() * 0.15) * 1000); peeking = true; clearTimeout(peekT);
+    $('slots').classList.add('peek'); $('reveal').innerHTML = `<span class="peekMsg">Remember it!</span><span class="peekBar"><i style="animation-duration:${ms}ms"></i></span>`; draw();
+    peekT = setTimeout(peekEnd, ms);
+  }
+  function peekEnd() { if (!peeking) return; peeking = false; clearTimeout(peekT); $('slots').classList.remove('peek'); if ($('reveal').querySelector('.peekBar')) $('reveal').textContent = ''; if (word) draw(); }
   function draw() {
     const shown = word.replace(/[^a-z]/gi, ' ');
-    $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${typed[i] || ''}</span>` : `<span class="gap">${ch}</span>`).join('');
+    $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${peeking ? ch : (typed[i] || '')}</span>` : `<span class="gap">${ch}</span>`).join('');
     if (PR) { $('goal').textContent = `${PR.label} ${PR.n} / ${PR.goal}`; return; }
+    if (AS) { $('goal').textContent = AS.label; return; }
+    if (CH) $('goal').textContent = `${CH.label}: ${tierFor(CH.need).name} (${CH.need}+ words)`;
     $('chainN').textContent = chain; $('castBtn').classList.toggle('ready', chain >= 4); $('castBtn').disabled = chain < 4 || busy;
-    const T = tierFor(chain); $('tierName').textContent = T ? T.name : chain ? `${4 - chain} more to cast` : 'Spell 4 words to cast';
+    const T = tierFor(chain); const need = CH ? CH.need : 4; $('tierName').textContent = (T && chain >= need) ? T.name : chain ? `${need - chain} more to cast` : `Spell ${need} words to cast`;
     $('fill').style.height = (chain * 10) + '%'; $('fill').style.background = T ? `linear-gradient(to top, ${T.col}, #fff)` : 'linear-gradient(to top,#6a5acd,#b8a8ff)';
     notch.forEach((n, i) => n.classList.toggle('lit', i < chain));
     document.querySelectorAll('.tierTag').forEach(t => t.classList.toggle('lit', chain >= +t.dataset.at));
@@ -141,6 +156,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
   function letterCount() { return word.replace(/[^a-z]/gi, '').length; }
   function key(k) {
     if (busy || !word) return;
+    if (peeking) { peekEnd(); if (k === 'back' || k === 'enter') return; }
     if (k === 'back') { typed = typed.slice(0, -1); draw(); return; }
     if (k === 'enter') { if (typed.length) submit(); return; }
     // skip over spaces/hyphens in the target automatically
@@ -149,6 +165,11 @@ export function makeSpellUI(WORDS, fx, onCast) {
   }
   function submit() {
     const target = word.replace(/[^a-z]/gi, '').toLowerCase();
+    if (AS) {
+      if (typed.toLowerCase() === target) { SFX.step(6); $('slots').classList.add('good'); busy = true; setTimeout(() => { $('slots').classList.remove('good'); busy = false; const r = AS.res; AS = null; word = null; $('panel').classList.add('closed'); r(); }, 750); }
+      else { SFX.miss(); AS.tries++; busy = true; $('reveal').innerHTML = AS.hint(AS.tries); $('slots').classList.add('bad'); setTimeout(() => { $('slots').classList.remove('bad'); typed = ''; busy = false; draw(); }, 1400); }
+      return;
+    }
     if (PR && typed.toLowerCase() === target) {
       PR.n++; spelled.push(word); record(word); SFX.step(Math.min(PR.n, 10)); PR.onCorrect && PR.onCorrect(PR.n, word);
       $('slots').classList.add('good'); busy = true; draw();
@@ -175,6 +196,9 @@ export function makeSpellUI(WORDS, fx, onCast) {
     chain = 0; $('panel').classList.add('away'); busy = true; draw();
     const ban = $('banner'); ban.innerHTML = `<small>${T.name} · ${n} words</small>${T.spell}`; ban.style.setProperty('--c', T.col); ban.className = 'show t' + Math.min(n, 10);
     setTimeout(() => { ban.className = ''; }, 2600 + n * 120);
+    if (CH) { const c = CH, ok = n >= c.need; c.onCast && c.onCast(n, T, ok);
+      if (ok) { CH = null; setTimeout(() => { busy = false; word = null; $('panel').classList.add('closed'); $('panel').classList.remove('away'); c.res(n); }, 2600 + n * 150); return; }
+      setTimeout(() => { c.onWeak && c.onWeak(n); }, 1800); }
     setTimeout(() => { busy = false; $('panel').classList.remove('away'); pick(); }, 3400 + n * 200);
   }
   // keyboard
@@ -182,13 +206,15 @@ export function makeSpellUI(WORDS, fx, onCast) {
   $('kb').innerHTML = rows.map((r, i) => `<div class="row">${i === 2 ? '<button class="k wide" data-k="enter">Check</button>' : ''}${[...r].map(c => `<button class="k" data-k="${c}">${c}</button>`).join('')}${i === 2 ? '<button class="k wide" data-k="back">⌫</button>' : ''}</div>`).join('');
   $('kb').addEventListener('pointerdown', e => { const b = e.target.closest('.k'); if (!b) return; e.preventDefault(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 120); key(b.dataset.k); });
   addEventListener('keydown', e => { if ($('panel').classList.contains('closed')) return; if (/^[a-z]$/i.test(e.key)) key(e.key.toLowerCase()); else if (e.key === 'Backspace') key('back'); else if (e.key === 'Enter') key('enter'); });
-  $('hear').onclick = () => say(word); $('slow').onclick = () => say(word, 0.5);
+  $('hear').onclick = () => !AS && say(word); $('slow').onclick = () => !AS && say(word, 0.5);
   $('castBtn').onclick = () => { if (chain >= 4 && !busy) doCast(); };
   document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); pick(); });
   $('trackBtn').onclick = () => { drawTracker(); $('tracker').classList.add('show'); };
   $('trackClose').onclick = () => $('tracker').classList.remove('show');
   drawTracker();
   // practice(goal, label) resolves once `goal` words have been spelled correctly
+  function challenge(need, label, hooks = {}) { return new Promise(res => { CH = Object.assign({ need, label }, hooks, { res }); chain = 0; word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
+  function ask(target, label, hint) { return new Promise(res => { AS = { target, label, hint: hint || (() => 'Not quite. Try again!'), res, tries: 0 }; word = target; typed = ''; $('reveal').textContent = ''; $('panel').classList.remove('closed', 'away'); draw(); }); }
   function practice(goal, label, hooks = {}) { return new Promise(res => { PR = Object.assign({ n: 0, goal, label }, hooks, { onDone: res }); word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
-  return { practice, open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain }) , _key: key };
+  return { practice, challenge, ask, open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain }) , _key: key };
 }
