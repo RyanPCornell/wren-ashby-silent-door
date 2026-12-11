@@ -5,7 +5,7 @@ import { buildHall } from './hall.js';
 import { makeQuill } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
 import { INKS } from './tex.js';
-import { makeFX, makeSpellUI } from './spell.js?v=4';
+import { makeFX, makeSpellUI } from './spell.js?v=5';
 import { WORDS } from './block.js';
 const SEAT_OUT = 1.02, SEAT_Y = 0.36;
 import { makeVRMPerson } from './vrm.js?v=6';

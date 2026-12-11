@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { meet, CLASSMATES, STUDENTS } from './cast.js?v=1';
 import { makeVRMPerson } from './vrm.js?v=6';
-import { makeSpellUI } from './spell.js?v=4';
+import { makeSpellUI } from './spell.js?v=5';
 import { WORDS } from './block.js';
 import { buildRooms } from './rooms.js?v=2';
 import { makeCat, makeHat, makeCandyRain, makeBread, makeCrane, SND } from './props.js?v=1';

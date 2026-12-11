@@ -183,6 +183,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
     }
     if (typed.toLowerCase() === target) {
       chain++; spelled.push(word); record(word); SFX.step(chain); fx.trail(chain >= 4 ? tierFor(chain).col : '#b8a8ff');
+      CH && CH.onCorrect && CH.onCorrect(chain, word);
       $('slots').classList.add('good'); busy = true;
       setTimeout(() => { $('slots').classList.remove('good'); busy = false; if (chain >= 10) doCast(); else pick(); }, 650);
     } else {

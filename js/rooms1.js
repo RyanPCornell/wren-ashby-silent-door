@@ -24,7 +24,7 @@ function makeLantern(col = '#ffcf7a', light = true, power = 3, dist = 7) {
   g.tick = (dt, t) => { const k = g.userData.k; if (k > 0) { const f = 1 + Math.sin(t * 13 + g.id) * 0.04 + Math.sin(t * 7.3) * 0.03; flame.scale.set(f, 1.6 * f, f); if (L) L.intensity = k * power * f; } };
   return g;
 }
-export { makeLantern };
+export { makeLantern, makeCastle };
 
 // ============================================================== 1. The old town library, a minute before midnight
 function library() {

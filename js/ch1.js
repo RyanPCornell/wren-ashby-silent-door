@@ -4,8 +4,8 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=4';
-import { buildRooms1 } from './rooms1.js?v=4';
+import { makeStory, V3, wait, SIT_KID } from './story.js?v=7';
+import { buildRooms1 } from './rooms1.js?v=5';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
 import { music } from './music.js?v=1';

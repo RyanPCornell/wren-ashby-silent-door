@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=4';
+import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=7';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
 import { music } from './music.js?v=1';
@@ -22,7 +22,7 @@ $('title').querySelector('.card').innerHTML = `
   <p class="pro">Chapter 2: <i>The Inking</i></p>
   <p>In the Hall of Echoes, under a ceiling of real stars, every first-year writes their name with the Founders' Quill, and the ink decides where they belong.</p>
   <div class="btns"><button class="btn" id="start" disabled>Loading...</button><button class="btn ghost hide" id="restart">Start over</button></div>
-  <a class="hallLink" href="#ch1">Back to Chapter 1</a> · <a class="hallLink" href="#hall">Visit the Hall of Echoes</a>`;
+  <a class="hallLink" href="#ch1">Back to Chapter 1</a> · <a class="hallLink" href="#ch3">Chapter 3: First Classes</a>`;
 $('hud').classList.add('hide');
 
 // echoes: words drift up and repeat, softer each time
@@ -526,8 +526,8 @@ async function sceneFeast() {
 function endCard() {
   let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem('wren1-spelled') || '{}')).length; } catch (e) {}
   $('end').querySelector('div').innerHTML = `<div class="kick">END OF CHAPTER 2</div><h2>Next: First Classes</h2>
-    <p>Spellcraft with Professor Quibble, plants that sulk in Greenwords, a disastrous first flight on a giant quill, and a castle with hundreds of rooms to explore. Chapter 3 is still being built. You have spelled <b>${n}</b> bee words so far.</p>
-    <div class="btns"><a class="btn" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 2 again</button></div>`;
+    <p>Spellcraft with Professor Quibble, plants that sulk in Greenwords, a disastrous first flight on a giant quill, and a castle with hundreds of rooms to explore. You have spelled <b>${n}</b> bee words so far.</p>
+    <div class="btns"><a class="btn" href="#ch3">Begin Chapter 3</a><button class="btn ghost" id="again">Play Chapter 2 again</button></div>`;
   $('end').classList.add('show');
   $('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 }

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { meet } from './cast.js?v=1';
 import { makeVRMPerson } from './vrm.js?v=6';
-import { makeFX, makeSpellUI } from './spell.js?v=4';
+import { makeFX, makeSpellUI } from './spell.js?v=5';
 import { makeQuill } from './hall.js';
 import { WORDS } from './block.js';
 
@@ -33,8 +33,8 @@ export async function makeStory(E, rooms, names, opts = {}) {
   function tween(dur, f) { return new Promise(res => { let t = 0; const fn = dt => { t += dt; const k = Math.min(1, t / dur); f(k * k * (3 - 2 * k), k); if (k >= 1) { tweens.delete(fn); res(); } }; tweens.add(fn); }); }
   function walkTo(p, x, z, speed = 1.0) {
     return new Promise(res => { const fn = dt => { const d = V3(x - p.position.x, 0, z - p.position.z), L = d.length();
-      if (L < 0.05) { p.userData.A.speed = 0; tweens.delete(fn); res(); return; }
-      d.normalize(); p.position.addScaledVector(d, Math.min(L, speed * dt)); const want = Math.atan2(d.x, d.z); let dy = want - p.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.rotation.y += dy * Math.min(1, dt * 8); p.userData.A.speed = speed > 1.8 ? 3 : 0.8; };
+      const A = p.userData.A || {}; if (L < 0.05) { A.speed = 0; tweens.delete(fn); res(); return; }
+      d.normalize(); p.position.addScaledVector(d, Math.min(L, speed * dt)); const want = Math.atan2(d.x, d.z); let dy = want - p.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); p.rotation.y += dy * Math.min(1, dt * 8); A.speed = speed > 1.8 ? 3 : 0.8; };
       tweens.add(fn); });
   }
   function turnTo(p, ry, dur = 0.6) { const a = p.rotation.y; let d = ry - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return tween(dur, k => p.rotation.y = a + d * k); }
@@ -44,7 +44,7 @@ export async function makeStory(E, rooms, names, opts = {}) {
   let room = null;
   function shot(s, cut = false, rate = 1.6) { cam.follow = null; const [p, l] = typeof s === 'string' ? room.shots[s] : s; cam.wantPos.set(...p); cam.wantLook.set(...l); cam.rate = rate; cam.yaw = cam.pitch = 0; if (cut) { cam.pos.copy(cam.wantPos); cam.look.copy(cam.wantLook); } }
   function camUpdate(dt) {
-    if (cam.follow) { const f = new THREE.Vector3(); cam.follow.getWorldPosition(f); cam.wantLook.copy(f); cam.wantPos.copy(f).add(cam.followOff); }
+    if (cam.follow) { const f = new THREE.Vector3(); cam.follow.getWorldPosition(f); cam.wantLook.copy(f); cam.wantPos.copy(f).add(cam.followOff); const B = cam.bounds; if (B) { cam.wantPos.x = Math.min(B.maxX, Math.max(B.minX, cam.wantPos.x)); cam.wantPos.z = Math.min(B.maxZ, Math.max(B.minZ, cam.wantPos.z)); } }
     const k = 1 - Math.exp(-dt * cam.rate * 2); cam.pos.lerp(cam.wantPos, k); cam.look.lerp(cam.wantLook, k);
     const off = cam.pos.clone().sub(cam.look).applyAxisAngle(V3(0, 1, 0), cam.yaw); off.y += cam.pitch * off.length() * 0.5;
     const sh = fx.state.shake; E.camera.position.copy(cam.look).add(off); E.camera.lookAt(cam.look.x + (Math.random() - 0.5) * sh * 0.1, cam.look.y + (Math.random() - 0.5) * sh * 0.1, cam.look.z);
@@ -113,7 +113,7 @@ export async function makeStory(E, rooms, names, opts = {}) {
   async function castSpell(need, label, o = {}) {
     document.body.classList.add('spelling'); if (o.shot !== false) shot(o.shot || 'spell');
     castHook = (n, T) => { o.onCast && o.onCast(n, T, n >= need); };
-    const n = await ui.challenge(need, label, { onWeak: m => { $('reveal').innerHTML = o.weak ? o.weak(m) : `A ${m}-word spell is not quite enough. Try for <b>${need}</b> in a row!`; setTimeout(() => { if ($('reveal').textContent && !$('reveal').querySelector('.peekBar')) $('reveal').textContent = ''; }, 3500); } });
+    const n = await ui.challenge(need, label, { onCorrect: o.onCorrect, onWeak: m => { $('reveal').innerHTML = o.weak ? o.weak(m) : `A ${m}-word spell is not quite enough. Try for <b>${need}</b> in a row!`; setTimeout(() => { if ($('reveal').textContent && !$('reveal').querySelector('.peekBar')) $('reveal').textContent = ''; }, 3500); } });
     castHook = null; document.body.classList.remove('spelling'); return n;
   }
   async function practice(goal, label, hooks = {}, shotName = 'spell') { document.body.classList.add('spelling'); if (shotName) shot(shotName); await ui.practice(goal, label, hooks); document.body.classList.remove('spelling'); }
