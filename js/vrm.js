@@ -81,15 +81,22 @@ export async function makeVRMPerson(url, o = {}) {
     const a = mixer.clipAction(retarget(c, vrm, src)); acts[c.name] = a;
     if (/Shoot|Enter|Start|Interact|Exit|Land|PickUp/.test(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
   }
-  const A = { speed: 0, sit: 0, talk: 0, cast: 0, castHold: 0 }; let cur = null;
+  const A = { speed: 0, sit: 0, talk: 0, cast: 0, castHold: 0, face: null, speak: 0 }; let cur = null;
   const play = (n, fade = 0.25) => { const a = acts[n]; if (!a || a === cur) return; a.reset().fadeIn(fade).play(); if (cur) cur.fadeOut(fade); cur = a; };
   const choose = () => A.cast > 0 ? 'Spell_Simple_Shoot' : A.sit ? (A.talk ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop') : A.speed > 2.5 ? 'Jog_Fwd_Loop' : A.speed > 0.15 ? 'Walk_Loop' : A.talk ? 'Idle_Talking_Loop' : 'Idle_Loop';
-  let blink = 2;
+  let blink = 2; const face = {};
   root.tick = (dt, t) => {
     if (A.cast > 0) { A.cast -= dt; A.castHold = Math.min(1, A.castHold + dt * 6); } else A.castHold = Math.max(0, A.castHold - dt * 1.5);
     play(choose()); mixer.update(dt);
     const em = vrm.expressionManager;                                  // blink + a little smile
-    if (em) { blink -= dt; const b = blink < 0.12 ? 1 - Math.abs(blink - 0.06) / 0.06 : 0; if (blink < 0) blink = 2 + Math.random() * 3; em.setValue('blink', b); em.setValue('happy', o.smile ?? 0.25); }
+    if (em) {
+      blink -= dt; const b = blink < 0.12 ? 1 - Math.abs(blink - 0.06) / 0.06 : 0; if (blink < 0) blink = 2 + Math.random() * 3;
+      // A.face = { surprised: 1 } etc. eases in a different expression; null returns to the resting smile
+      const want = Object.assign({ happy: o.smile ?? 0.25, surprised: 0, sad: 0, angry: 0, relaxed: 0 }, A.face || {});
+      for (const k in want) { face[k] = (face[k] ?? 0) + (want[k] - (face[k] ?? 0)) * Math.min(1, dt * 6); em.setValue(k, face[k]); }
+      em.setValue('blink', A.face && A.face.surprised > 0.5 ? 0 : b);
+      if (A.speak > 0) { A.speak -= dt; em.setValue('aa', Math.max(0, Math.sin(t * 18)) * 0.5); } else em.setValue('aa', 0);
+    }
     vrm.update(dt);                                                    // spring bones (hair, skirt) + look-at
   };
   root.setTime = (n, time) => { play(n, 0); acts[n].time = time; mixer.update(0); vrm.update(0); };

@@ -10,6 +10,8 @@ import { stripes, INKS } from './tex.js';
 
 const DIR = 'assets/chars/', loader = new GLTFLoader(), texL = new THREE.TextureLoader(), cache = {};
 const load = n => cache[n] || (cache[n] = loader.loadAsync(DIR + n + '.gltf'));
+// grown-ups use a separate, unreshaped copy of the base body (the shared one gets a child's face)
+const loadAdult = n => cache['A:' + n] || (cache['A:' + n] = new GLTFLoader().loadAsync(DIR + n + '.gltf'));
 const tex = (f, srgb) => { const t = texL.load(DIR + f); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 let SKIN = null, CLIPS = {};
 export async function preloadChars() {
@@ -58,8 +60,9 @@ const BIND = { pelvis: 0.93, spine3: 1.29, neck: 1.48, head: 1.55, shoulder: 0.1
 
 // ---------------------------------------------------------------- one person
 // o: { body: 'f'|'m', skin: 'light'|'dark', tint, hair, hairColor, ink, robe, lining, cardigan, scarf, kidScale, headScale }
+//    plain: everyday clothes (no robe or scarf), skirt: colour of a closed below-the-knee skirt, adult: grown-up body and face, beard: colour
 export async function makePerson(o = {}) {
-  const body = o.body || 'f', g = await load(body === 'f' ? 'Superhero_Female_FullBody' : 'Superhero_Male_FullBody');
+  const body = o.body || 'f', g = await (o.adult ? loadAdult : load)(body === 'f' ? 'Superhero_Female_FullBody' : 'Superhero_Male_FullBody');
   const model = SkeletonUtils.clone(g.scene), root = new THREE.Group(); root.add(model);
   model.updateMatrixWorld(true);
   const bones = {}; model.traverse(n => { if (n.isBone) bones[n.name] = n; });
@@ -88,52 +91,70 @@ export async function makePerson(o = {}) {
     attach('Head', hair);
     if (o.hairExtra) o.hairExtra(attach, bones);
   }
+  if (o.beard) { const bg = await load('Hair_Beard'), b = bg.scene.clone(true); b.traverse(m => { if (!m.isMesh) return; m.material = m.material.clone(); m.material.map = null; m.material.color.set(o.beard); m.material.roughness = 0.6; m.castShadow = true; }); attach('Head', b); }
 
   // ---- clothes: skinned "shells" grown out of the body mesh itself, so they bend exactly like the body
   let bodyMesh = null; model.traverse(m => { if (m.isSkinnedMesh && (!bodyMesh || m.geometry.attributes.position.count > bodyMesh.geometry.attributes.position.count)) bodyMesh = m; });
   const mw = bodyMesh.matrixWorld.clone(), mwInv = mw.clone().invert(), gs = mw.getMaxScaleOnAxis(), skel = bodyMesh.skeleton;
   const bi = n => skel.bones.findIndex(b => b.name === n);
   function addSkinned(geo, mat) { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, bodyMesh.bindMatrix); m.position.copy(bodyMesh.position); m.quaternion.copy(bodyMesh.quaternion); m.scale.copy(bodyMesh.scale); bodyMesh.parent.add(m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
-  function shell(test, thick, mat, extra) {
+  // smooth > 0 relaxes the shell (Laplacian passes over welded neighbours) so cloth hangs loose instead of
+  // hugging every muscle of the base body: used for grown-ups' shirts and trousers
+  function shell(test, thick, mat, extra, smooth = 0) {
     const src = bodyMesh.geometry, P = src.attributes.position, N = src.attributes.normal, idx = src.index.array, v = new THREE.Vector3();
     const keep = new Uint8Array(P.count), bw = []; for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(mw); bw.push(v.clone()); keep[k] = test(v.x, v.y, v.z) ? 1 : 0; }
     const tris = []; for (let t = 0; t < idx.length; t += 3) if (keep[idx[t]] && keep[idx[t + 1]] && keep[idx[t + 2]]) tris.push(idx[t], idx[t + 1], idx[t + 2]);
     const g = src.clone(); g.setIndex(tris); const pos = g.attributes.position;
     for (let k = 0; k < P.count; k++) { if (!keep[k]) continue; const th = (thick + (extra ? extra(bw[k]) : 0)) / gs; pos.setXYZ(k, P.getX(k) + N.getX(k) * th, P.getY(k) + N.getY(k) * th, P.getZ(k) + N.getZ(k) * th); }
+    if (smooth) {
+      const key = k => `${P.getX(k).toFixed(4)},${P.getY(k).toFixed(4)},${P.getZ(k).toFixed(4)}`, weld = new Map(), id = new Int32Array(P.count).fill(-1); let n = 0;
+      for (let k = 0; k < P.count; k++) if (keep[k]) { const kk = key(k); if (!weld.has(kk)) weld.set(kk, n++); id[k] = weld.get(kk); }
+      const nb = Array.from({ length: n }, () => new Set()); for (let t = 0; t < tris.length; t += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) nb[id[tris[t + a]]].add(id[tris[t + b]]);
+      let cur = new Float32Array(n * 3); for (let k = 0; k < P.count; k++) if (id[k] >= 0) cur.set([pos.getX(k), pos.getY(k), pos.getZ(k)], id[k] * 3);
+      const rest = cur.slice();
+      for (let it = 0; it < smooth; it++) { const nx = new Float32Array(n * 3); for (let i = 0; i < n; i++) { let c = 0, x = 0, y = 0, z = 0; nb[i].forEach(j => { x += cur[j * 3]; y += cur[j * 3 + 1]; z += cur[j * 3 + 2]; c++; }); if (!c) { nx.set(cur.subarray(i * 3, i * 3 + 3), i * 3); continue; } nx[i * 3] = cur[i * 3] * 0.4 + x / c * 0.6; nx[i * 3 + 1] = cur[i * 3 + 1] * 0.4 + y / c * 0.6; nx[i * 3 + 2] = cur[i * 3 + 2] * 0.4 + z / c * 0.6; } cur = nx; }
+      // never sink inside the body: keep whichever of (smoothed, original offset) is further out along the normal
+      for (let k = 0; k < P.count; k++) { const i = id[k]; if (i < 0) continue; const dx = cur[i * 3] - rest[i * 3], dy = cur[i * 3 + 1] - rest[i * 3 + 1], dz = cur[i * 3 + 2] - rest[i * 3 + 2], out = dx * N.getX(k) + dy * N.getY(k) + dz * N.getZ(k);
+        if (out > 0) pos.setXYZ(k, cur[i * 3], cur[i * 3 + 1], cur[i * 3 + 2]); else pos.setXYZ(k, rest[i * 3] + (dx - out * N.getX(k)), rest[i * 3 + 1] + (dy - out * N.getY(k)), rest[i * 3 + 2] + (dz - out * N.getZ(k))); }
+      g.computeVertexNormals();
+    }
     return addSkinned(g, mat);
   }
   const ax = x => Math.abs(x), isArm = (x, y) => ax(x) > 0.17 && y > 1.24;
   const robeM = std(o.robe || '#17151d', { side: THREE.DoubleSide, roughness: 0.85 }), linM = std(o.lining || INKS[o.ink || 'star'].a, { side: THREE.DoubleSide, roughness: 0.7 });
-  shell((x, y) => y > 0.085 && y < 0.9 && !isArm(x, y), 0.004, std(o.legs || '#2a2440', { roughness: 0.9 }));                       // tights
+  const loose = o.adult || o.plain ? 60 : 0;   // everyday clothes hang loose (nothing form-fitting)
+  shell((x, y) => y > 0.085 && y < 0.9 && !isArm(x, y), o.adult && !o.skirt ? 0.014 : 0.004, std(o.legs || '#2a2440', { roughness: 0.9 }), null, o.adult && !o.skirt ? loose : 0);                       // tights
   shell((x, y) => y <= 0.11, 0.012, std(o.shoes || '#2a1a1a', { roughness: 0.35, metalness: 0.1 }));                                 // shoes
-  shell((x, y) => (y > 0.84 && y < 1.5 && ax(x) < 0.25) || (isArm(x, y) && ax(x) < 0.6), 0.007, std(o.cardigan || '#5a5a64', { roughness: 0.92 }));  // cardigan / shirt
-  shell((x, y, z) => ((y > 0.8 && y < 1.53 && ax(x) < 0.26) || (isArm(x, y) && ax(x) < 0.63)) && !(ax(x) < 0.06 && z > 0.0 && y < 1.45), 0.02, robeM,
+  shell((x, y) => (y > 0.84 && y < 1.5 && ax(x) < 0.25) || (isArm(x, y) && ax(x) < 0.6), o.adult ? 0.016 : o.plain ? 0.012 : 0.007, std(o.cardigan || '#5a5a64', { roughness: 0.92 }), null, loose);
+  if (o.coat) shell((x, y, z) => ((y > 0.8 && y < 1.53 && ax(x) < 0.26) || (isArm(x, y) && ax(x) < 0.58)) && !(ax(x) < 0.07 && z > 0.0 && y > 1.0 && y < 1.5), 0.03, std(o.coat, { side: THREE.DoubleSide, roughness: 0.85 }), null, loose);  // cardigan / shirt
+  if (!o.plain) shell((x, y, z) => ((y > 0.8 && y < 1.53 && ax(x) < 0.26) || (isArm(x, y) && ax(x) < 0.63)) && !(ax(x) < 0.06 && z > 0.0 && y < 1.45), 0.02, robeM,
     p => isArm(p.x, p.y) ? Math.max(0, ax(p.x) - 0.42) * 0.35 : 0);                                                                     // robe with flared cuffs
   // the long skirt of the robe: a lathe skinned to the pelvis at the top and the thighs lower down
   const lathe = (pts, a0 = 0, al = Math.PI * 2) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 40, a0, al);
   const open = 0.3, skirtPts = [[0.185, 0.98], [0.21, 0.86], [0.25, 0.66], [0.29, 0.48], [0.31, 0.38]];
-  for (const [pts, mat] of [[skirtPts, robeM], [skirtPts.map(p => [p[0] - 0.01, p[1]]), linM]]) {
-    const g = lathe(pts, open, Math.PI * 2 - open * 2); g.translate(0, 0, -0.035);
+  const layers = o.plain ? (o.skirt ? [[skirtPts.map(p => [p[0] - 0.02, p[1]]), std(o.skirt, { side: THREE.DoubleSide, roughness: 0.85 })]] : []) : [[skirtPts, robeM], [skirtPts.map(p => [p[0] - 0.01, p[1]]), linM]];
+  for (const [pts, mat] of layers) {
+    const op = o.plain ? 0 : open, g = lathe(pts, op, Math.PI * 2 - op * 2); g.translate(0, 0, -0.035);
     const P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), pv = bi('pelvis'), tl = bi('thigh_l'), tr = bi('thigh_r'), v = new THREE.Vector3();
     for (let k = 0; k < n; k++) { v.fromBufferAttribute(P, k); const t = Math.min(1, Math.max(0, (0.95 - v.y) / 0.55)) * 0.6; si.set([pv, v.x > 0 ? tl : tr, 0, 0], k * 4); sw.set([1 - t, t, 0, 0], k * 4); v.applyMatrix4(mwInv); P.setXYZ(k, v.x, v.y, v.z); }
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.computeVertexNormals();
     addSkinned(g, mat);
   }
   // scarf in house colours
-  const I = INKS[o.ink || 'star'], sc = stripes(I.a, I.b, 10);
+  if (!o.plain) { const I = INKS[o.ink || 'star'], sc = stripes(I.a, I.b, 10);
   const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.042, 10, 24), std(0xffffff, { map: sc, roughness: 0.95 })); attach('spine_03', scarf, V(0, 1.47, -0.03), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.15, 0, 0)));
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.025), std(0xffffff, { map: sc, roughness: 0.95 })); attach('spine_03', tail, V(0.06, 1.31, 0.12), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0, 0.08)));
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.025), std(0xffffff, { map: sc, roughness: 0.95 })); attach('spine_03', tail, V(0.06, 1.31, 0.12), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0, 0.08))); }
   if (o.extra) o.extra(attach, bones);
 
   // ---- child proportions
   // an 8-year-old: big head, short legs and arms, small hands, narrow flat chest
-  const S = o.kidScale || 0.78; root.scale.setScalar(S);
-  const chest = 0.84, legs = 0.85, arms = 0.86;
+  const S = o.adult ? (o.scale || 0.97) : (o.kidScale || 0.78); root.scale.setScalar(S);
+  const chest = o.adult ? 1 : 0.84, legs = o.adult ? 1 : 0.85, arms = o.adult ? 1 : 0.86;
   bones.spine_03.scale.setScalar(chest); ['neck_01', 'clavicle_l', 'clavicle_r'].forEach(n => bones[n].scale.setScalar(1 / chest));
-  bones.spine_02.scale.setScalar(0.94); bones.spine_03.scale.multiplyScalar(1 / 0.94);
-  bones.Head.scale.setScalar(o.headScale || 1.42);
+  if (!o.adult) { bones.spine_02.scale.setScalar(0.94); bones.spine_03.scale.multiplyScalar(1 / 0.94); }
+  bones.Head.scale.setScalar(o.headScale || (o.adult ? 1.06 : 1.42));
   ['upperarm_l', 'upperarm_r'].forEach(n => bones[n].scale.setScalar(arms));
-  ['hand_l', 'hand_r'].forEach(n => bones[n].scale.setScalar(0.92));
+  ['hand_l', 'hand_r'].forEach(n => bones[n].scale.setScalar(o.adult ? 1 : 0.92));
   ['thigh_l', 'thigh_r'].forEach(n => bones[n].scale.setScalar(legs));
   const legDrop = (BIND.pelvis - 0.07) * (1 - legs);
 

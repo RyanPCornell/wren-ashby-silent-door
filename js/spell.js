@@ -116,6 +116,8 @@ export function makeSpellUI(WORDS, fx, onCast) {
   const $ = id => document.getElementById(id);
   const pool = [...WORDS.one.map(w => [w, 1]), ...WORDS.two.map(w => [w, 2]), ...WORDS.three.map(w => [w, 3])];
   let level = 1, word = null, typed = '', chain = 0, spelled = [], busy = false;
+  // Practice mode (the Prologue): no casting yet. Every correct word counts toward a goal, and a miss never resets it.
+  let PR = null;   // { n, goal, label, onCorrect(n, word), onDone() }
   // ---- Word Tracker: every word spelled correctly is saved on this device (key wren1-spelled)
   const KEY = 'wren1-spelled'; let book = {}; try { book = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { book = {}; }
   function record(w) { const r = book[w] || { n: 0, first: new Date().toISOString().slice(0, 10) }; r.n++; book[w] = r; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} drawTracker(); }
@@ -129,6 +131,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
   function draw() {
     const shown = word.replace(/[^a-z]/gi, ' ');
     $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${typed[i] || ''}</span>` : `<span class="gap">${ch}</span>`).join('');
+    if (PR) { $('goal').textContent = `${PR.label} ${PR.n} / ${PR.goal}`; return; }
     $('chainN').textContent = chain; $('castBtn').classList.toggle('ready', chain >= 4); $('castBtn').disabled = chain < 4 || busy;
     const T = tierFor(chain); $('tierName').textContent = T ? T.name : chain ? `${4 - chain} more to cast` : 'Spell 4 words to cast';
     $('fill').style.height = (chain * 10) + '%'; $('fill').style.background = T ? `linear-gradient(to top, ${T.col}, #fff)` : 'linear-gradient(to top,#6a5acd,#b8a8ff)';
@@ -146,6 +149,17 @@ export function makeSpellUI(WORDS, fx, onCast) {
   }
   function submit() {
     const target = word.replace(/[^a-z]/gi, '').toLowerCase();
+    if (PR && typed.toLowerCase() === target) {
+      PR.n++; spelled.push(word); record(word); SFX.step(Math.min(PR.n, 10)); PR.onCorrect && PR.onCorrect(PR.n, word);
+      $('slots').classList.add('good'); busy = true; draw();
+      setTimeout(() => { $('slots').classList.remove('good'); busy = false; if (PR.n >= PR.goal) { const done = PR.onDone; PR = null; word = null; $('panel').classList.add('closed'); done && done(); } else pick(); }, 650);
+      return;
+    }
+    if (PR) {
+      SFX.miss(); busy = true; $('reveal').innerHTML = `It's spelled <b>${word}</b>`; $('slots').classList.add('bad'); PR.onMiss && PR.onMiss(word);
+      setTimeout(() => { $('slots').classList.remove('bad'); $('reveal').textContent = ''; busy = false; pick(); }, 2100);
+      return;
+    }
     if (typed.toLowerCase() === target) {
       chain++; spelled.push(word); record(word); SFX.step(chain); fx.trail(chain >= 4 ? tierFor(chain).col : '#b8a8ff');
       $('slots').classList.add('good'); busy = true;
@@ -174,5 +188,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
   $('trackBtn').onclick = () => { drawTracker(); $('tracker').classList.add('show'); };
   $('trackClose').onclick = () => $('tracker').classList.remove('show');
   drawTracker();
-  return { open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain }) , _key: key };
+  // practice(goal, label) resolves once `goal` words have been spelled correctly
+  function practice(goal, label, hooks = {}) { return new Promise(res => { PR = Object.assign({ n: 0, goal, label }, hooks, { onDone: res }); word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
+  return { practice, open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain }) , _key: key };
 }
