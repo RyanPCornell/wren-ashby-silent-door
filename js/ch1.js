@@ -119,7 +119,7 @@ async function scenePlatform() {
   });
   await talk([
     [null, 'At the bottom of the stairs (the seventh step really was ticklish) there was a whole train station that nobody in town knew about.'],
-    ['wren', 'A <b>subterranean</b> train station. Under the library. Under <i>my</i> library!', { shot: 'group', face: ['wren', { surprised: 0.6, happy: 0.7 }] }],
+    ['wren', 'A <b class="bee">subterranean</b> train station. Under the library. Under <i>my</i> library!', { shot: 'group', face: ['wren', { surprised: 0.6, happy: 0.7 }] }],
     ['dad', 'Smell that? Steam and old books. Best smell in the world. After bread, obviously.'],
     ['bell', 'Evening, miss! Over here, please. First trip on the Lantern Line?', { shot: 'booth', do: () => { wren.userData.A.face = null; } }],
   ]);

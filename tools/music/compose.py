@@ -283,7 +283,42 @@ def battle():
     render('battle', sc, wet=0.26, room=2.2, bright=5600)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle)
+# ====================================================================== 7. Quillball (a winter match)
+# D major, bright and quick: pizzicato bass, off-beat string chops, a trumpet tune, a flute answer, glockenspiel snow.
+MAT_A = ['D', 'D', 'G', 'A', 'D', 'G', 'A', 'D']
+MAT_B = ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'A']
+MAT_CH = MAT_A + MAT_B + MAT_A
+MAT_TUNE = [('A4', 1), ('D5', 1), ('F#5', 1), ('A5', 1), ('G5', 1.5), ('F#5', 0.5), ('E5', 2),
+            ('E5', 1), ('G5', 1), ('B5', 1), ('A5', 1), ('G5', 1), ('F#5', 1), ('E5', 2),
+            ('A4', 1), ('D5', 1), ('F#5', 1), ('A5', 1), ('B5', 1.5), ('A5', 0.5), ('G5', 1), ('E5', 1),
+            ('F#5', 1), ('E5', 1), ('D5', 1), ('E5', 1), ('D5', 4)]
+MAT_ANS = [('F#5', 2), ('D5', 1), ('B4', 1), ('G5', 2), ('D5', 2), ('F#5', 1), ('A5', 1), ('F#5', 1), ('D5', 1), ('E5', 3), ('C#5', 1),
+           ('F#5', 2), ('D5', 1), ('B4', 1), ('G5', 1), ('A5', 1), ('B5', 2), ('G5', 1), ('E5', 1), ('B4', 1), ('G5', 1), ('A5', 4)]
+
+
+def match():
+    sc = Score(144, 4, 24)
+    for i, ch in enumerate(MAT_CH):
+        b = 1 + i
+        sc.note('pizz', b, 1, 1, root(ch, 2), 0.7, -0.2); sc.note('pizz', b, 3, 1, notes(ch, [2, 2, 2])[2], 0.6, -0.2)
+        for beat in (1.5, 2.5, 3.5, 4.5):
+            sc.chord('strings', b, beat, 0.4, notes(ch, [4, 4, 4]), 0.34, 0.15, 0.8, attack=0.01, release=0.1)
+        sc.note('timpani', b, 1, 1, root(ch, 2), 0.38 if i % 2 == 0 else 0.25)
+        if i < 8 or i >= 16:
+            sc.note('glock', b, 1 + (i % 4) * 0.5, 0.5, notes(ch, [6, 6, 6])[i % 3], 0.22, 0.4)
+    sc.line('trumpet', 1, 1, MAT_TUNE, 0.55, 0.1, 0.85)
+    sc.line('flute', 9, 1, up(MAT_ANS, 0), 0.5, -0.15, 0.8)
+    sc.line('clarinet', 9, 1, up(MAT_ANS, -12), 0.3, 0.2, 0.5)
+    sc.line('trumpet', 17, 1, MAT_TUNE, 0.6, 0.1, 0.9)
+    sc.line('horn', 17, 1, up(MAT_TUNE, -12), 0.4, -0.25, 0.6)
+    sc.line('strings', 17, 1, up(MAT_TUNE, 12), 0.22, -0.1, 0.45, attack=0.04)
+    for b in (8, 16):
+        sc.raw(cymbal_swell(1.6, 0.3), b, 3)
+    sc.raw(timp_roll(73.4, 1.6, 0.2, 0.8), 24, 1)
+    render('match', sc, wet=0.24, room=2.0, bright=6200)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()

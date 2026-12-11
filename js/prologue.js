@@ -181,7 +181,7 @@ async function sceneClassroom() {
     shot('open', true);
   });
   await talk([
-    ['delgado', 'All right, spellers! Wren is going to the District Bee, so this week she practices in front of all of us. Everybody be a nice, <b>candid</b>... no, that’s not it. A nice, quiet audience.', { shot: 'teacher' }],
+    ['delgado', 'All right, spellers! Wren is going to the District Bee, so this week she practices in front of all of us. Everybody be a nice, <b class="bee">candid</b>... no, that’s not it. A nice, quiet audience.', { shot: 'teacher' }],
     ['gus', 'Mr. D, can I keep my hat on? It’s my lucky hat.', { shot: 'gus' }],
     ['delgado', 'The board says no hats, Gus.', { shot: 'teacher' }],
     ['gus', 'The board doesn’t know how lucky it is.', { shot: 'gus' }],

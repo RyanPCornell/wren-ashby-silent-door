@@ -515,7 +515,7 @@ async function sceneFeast() {
   ]);
   shot('valeFar', false, 0.9); await wait(1.6);
   await talk([
-    [null, 'At the head table, the Archmistress raised her goblet, just a little, in Wren’s direction.'],
+    [null, 'At the head table, the Archmistress raised her <b class="bee">goblet</b>, just a little, in Wren’s direction.'],
     [null, 'Then, very softly, so softly that Wren was sure nobody else could hear it, the Hall of Echoes whispered one word back to her. It was a word she had never said.', { shot: 'hallWide' }],
   ]);
   echo('Keeper... keeper... keeper...', 3, 30); await wait(2.4);
