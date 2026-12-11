@@ -14,8 +14,8 @@ export const SIT_KID = 0.145, SIT_ADULT = 0.185;
 const $ = id => document.getElementById(id);
 
 // makeStory(E, rooms, names) -> helpers. names: { id: ['Shown name', '#color'] }
-export async function makeStory(E, rooms, names) {
-  E.banners = [];
+export async function makeStory(E, rooms, names, opts = {}) {
+  if (!opts.stage) E.banners = [];
   Object.values(rooms).forEach(r => { r.g.visible = false; E.scene.add(r.g); });
   const wren = await makeVRMPerson('assets/vrm/wren.vrm?v=2', { smile: 0.3 }); E.scene.add(wren);
   if (wren.userData.vrm.lookAt) wren.userData.vrm.lookAt.target = E.camera;
@@ -24,7 +24,7 @@ export async function makeStory(E, rooms, names) {
   wren.userData.vrm.humanoid.getNormalizedBoneNode('leftHand').add(quill); const tip = new THREE.Object3D(); tip.position.set(0, -0.15, 0); quill.add(tip); wren.userData.wandTip = tip; wren.userData.wand = quill;
 
   // spell effects need a few "hall" hooks; outside the Hall they are harmless stand-ins
-  const stage = { flare: { col: new THREE.Color(), amt: 0, rise: 0 }, sky: { uAurora: { value: 0 } }, kids: [] };
+  const stage = opts.stage || { flare: { col: new THREE.Color(), amt: 0, rise: 0 }, sky: { uAurora: { value: 0 } }, kids: [] };   // the Hall passes itself, so spells light its candles and sky
   const fx = makeFX(E, stage, () => wren);
   let castHook = null; const ui = makeSpellUI(WORDS, fx, (n, T, used) => castHook && castHook(n, T, used));
 
@@ -116,7 +116,7 @@ export async function makeStory(E, rooms, names) {
     const n = await ui.challenge(need, label, { onWeak: m => { $('reveal').innerHTML = o.weak ? o.weak(m) : `A ${m}-word spell is not quite enough. Try for <b>${need}</b> in a row!`; setTimeout(() => { if ($('reveal').textContent && !$('reveal').querySelector('.peekBar')) $('reveal').textContent = ''; }, 3500); } });
     castHook = null; document.body.classList.remove('spelling'); return n;
   }
-  async function practice(goal, label) { document.body.classList.add('spelling'); shot('spell'); await ui.practice(goal, label); document.body.classList.remove('spelling'); }
+  async function practice(goal, label, hooks = {}, shotName = 'spell') { document.body.classList.add('spelling'); if (shotName) shot(shotName); await ui.practice(goal, label, hooks); document.body.classList.remove('spelling'); }
   async function ask(target, label, hint, shotName) { document.body.classList.add('spelling', 'asking'); if (shotName) shot(shotName); await ui.ask(target, label, hint); document.body.classList.remove('spelling', 'asking'); }
 
   // ---------------------------------------------------------------- main loop

@@ -4,7 +4,7 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=3';
+import { makeStory, V3, wait, SIT_KID } from './story.js?v=4';
 import { buildRooms1 } from './rooms1.js?v=4';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
@@ -20,7 +20,7 @@ $('title').querySelector('.card').innerHTML = `
   <p class="pro">Chapter 1: <i>The Lantern Line</i></p>
   <p>At midnight, the old town library opens a door that wasn't there. Beyond it, a steam train that runs on spelled words is waiting to carry Wren to Quillmoor.</p>
   <div class="btns"><button class="btn" id="start" disabled>Loading...</button><button class="btn ghost hide" id="restart">Start over</button></div>
-  <a class="hallLink" href="./">Back to the Prologue</a> · <a class="hallLink" href="#hall">Visit the Hall of Echoes</a>`;
+  <a class="hallLink" href="./">Back to the Prologue</a> · <a class="hallLink" href="#ch2">Chapter 2: The Inking</a>`;
 $('hud').classList.add('hide');
 
 const E = makeEngine($('c'));
@@ -343,8 +343,8 @@ async function sceneLake() {
 function endCard() {
   let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem('wren1-spelled') || '{}')).length; } catch (e) {}
   $('end').querySelector('div').innerHTML = `<div class="kick">END OF CHAPTER 1</div><h2>Next: The Inking</h2>
-    <p>In the Hall of Echoes, under a ceiling of real stars, every first-year dips the Founders’ Quill and writes their name. Chapter 2 is still being built. You have spelled <b>${n}</b> bee words so far.</p>
-    <div class="btns"><a class="btn" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 1 again</button></div>`;
+    <p>In the Hall of Echoes, under a ceiling of real stars, every first-year writes their name with the Founders’ Quill. You have spelled <b>${n}</b> bee words so far.</p>
+    <div class="btns"><a class="btn" href="#ch2">Begin Chapter 2</a><button class="btn ghost" id="again">Play Chapter 1 again</button></div>`;
   $('end').classList.add('show');
   $('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 }

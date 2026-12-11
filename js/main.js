@@ -1,6 +1,7 @@
 // Entry point. The story starts with the Prologue; #ch1 is Chapter 1, #hall opens the Hall of Echoes preview.
 // Each part runs on a fresh page so an iPad only ever holds one set of rooms in memory.
 if (location.hash === '#hall') await import('./hallScene.js?v=14');
-else if (location.hash === '#ch1') await import('./ch1.js?v=7');
+else if (location.hash === '#ch2') await import('./ch2.js?v=14');
+else if (location.hash === '#ch1') await import('./ch1.js?v=8');
 else await import('./prologue.js?v=5');
 addEventListener('hashchange', () => location.reload());
