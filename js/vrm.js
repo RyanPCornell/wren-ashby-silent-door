@@ -1,0 +1,99 @@
+// VRM characters (made in VRoid Studio) driven by the Quaternius Universal Animation Library.
+// The UAL clips are authored on a UE-style skeleton; we retarget them onto the VRM's
+// normalized humanoid bones, so any VRoid model walks, sits, talks and casts with the same clips.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+// UE (UAL) bone -> VRM humanoid bone
+const MAP = {
+  pelvis: 'hips', spine_01: 'spine', spine_02: 'chest', spine_03: 'upperChest', neck_01: 'neck', Head: 'head',
+  clavicle_l: 'leftShoulder', upperarm_l: 'leftUpperArm', lowerarm_l: 'leftLowerArm', hand_l: 'leftHand',
+  clavicle_r: 'rightShoulder', upperarm_r: 'rightUpperArm', lowerarm_r: 'rightLowerArm', hand_r: 'rightHand',
+  thigh_l: 'leftUpperLeg', calf_l: 'leftLowerLeg', foot_l: 'leftFoot', ball_l: 'leftToes',
+  thigh_r: 'rightUpperLeg', calf_r: 'rightLowerLeg', foot_r: 'rightFoot', ball_r: 'rightToes',
+  thumb_01_l: 'leftThumbMetacarpal', thumb_02_l: 'leftThumbProximal', thumb_03_l: 'leftThumbDistal',
+  index_01_l: 'leftIndexProximal', index_02_l: 'leftIndexIntermediate', index_03_l: 'leftIndexDistal',
+  middle_01_l: 'leftMiddleProximal', middle_02_l: 'leftMiddleIntermediate', middle_03_l: 'leftMiddleDistal',
+  ring_01_l: 'leftRingProximal', ring_02_l: 'leftRingIntermediate', ring_03_l: 'leftRingDistal',
+  pinky_01_l: 'leftLittleProximal', pinky_02_l: 'leftLittleIntermediate', pinky_03_l: 'leftLittleDistal',
+  thumb_01_r: 'rightThumbMetacarpal', thumb_02_r: 'rightThumbProximal', thumb_03_r: 'rightThumbDistal',
+  index_01_r: 'rightIndexProximal', index_02_r: 'rightIndexIntermediate', index_03_r: 'rightIndexDistal',
+  middle_01_r: 'rightMiddleProximal', middle_02_r: 'rightMiddleIntermediate', middle_03_r: 'rightMiddleDistal',
+  ring_01_r: 'rightRingProximal', ring_02_r: 'rightRingIntermediate', ring_03_r: 'rightRingDistal',
+  pinky_01_r: 'rightLittleProximal', pinky_02_r: 'rightLittleIntermediate', pinky_03_r: 'rightLittleDistal',
+};
+
+let SRC = null;   // { clips, rest: {bone: {world quat, parent world quat}}, hipsY }
+async function loadSource() {
+  if (SRC) return SRC;
+  const g = await new GLTFLoader().loadAsync('assets/anim/UAL1_Standard.glb');
+  g.scene.updateMatrixWorld(true);
+  const rest = {}; let hipsY = 1, pelvisParent = new THREE.Matrix4();
+  g.scene.traverse(o => {
+    if (!o.isBone || !MAP[o.name]) return;
+    const w = new THREE.Quaternion(), pw = new THREE.Quaternion();
+    o.getWorldQuaternion(w); if (o.parent) o.parent.getWorldQuaternion(pw);
+    rest[o.name] = { w, pw };
+    if (o.name === 'pelvis') { hipsY = o.getWorldPosition(new THREE.Vector3()).y; pelvisParent = o.parent.matrixWorld.clone(); }
+  });
+  return (SRC = { clips: g.animations, rest, hipsY, pelvisParent });
+}
+
+// Build an AnimationClip for this VRM from a UAL clip.
+function retarget(clip, vrm, src) {
+  const tracks = [], q = new THREE.Quaternion(), flip = vrm.meta?.metaVersion === '0';
+  const hipsH = vrm.humanoid.normalizedRestPose.hips.position[1], scale = hipsH / src.hipsY;
+  for (const tr of clip.tracks) {
+    const [bone, prop] = tr.name.split('.'); const hb = MAP[bone], r = src.rest[bone];
+    if (!hb || !r) continue;
+    const node = vrm.humanoid.getNormalizedBoneNode(hb); if (!node) continue;
+    if (prop === 'quaternion') {
+      const v = new Float32Array(tr.values.length);
+      for (let i = 0; i < v.length; i += 4) {
+        q.fromArray(tr.values, i).premultiply(r.pw).multiply(r.w.clone().invert());   // into world-aligned (normalized) space
+        q.toArray(v, i); if (flip) { v[i] *= -1; v[i + 2] *= -1; }                      // VRM 0.x faces -z
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(node.name + '.quaternion', tr.times, v));
+    } else if (prop === 'position' && bone === 'pelvis') {
+      const v = new Float32Array(tr.values.length), p = new THREE.Vector3();
+      for (let i = 0; i < v.length; i += 3) {
+        p.fromArray(tr.values, i).applyMatrix4(src.pelvisParent).multiplyScalar(scale);   // into world space, resized to this model
+        if (flip) { p.x *= -1; p.z *= -1; } p.toArray(v, i);
+      }
+      tracks.push(new THREE.VectorKeyframeTrack(node.name + '.position', tr.times, v));
+    }
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
+const vrmLoader = new GLTFLoader(); vrmLoader.register(p => new VRMLoaderPlugin(p));
+
+// Load a .vrm and return a person with the same interface as chars.js makePerson.
+export async function makeVRMPerson(url, o = {}) {
+  const [gltf, src] = await Promise.all([vrmLoader.loadAsync(url), loadSource()]);
+  const vrm = gltf.userData.vrm; VRMUtils.removeUnnecessaryVertices(gltf.scene); VRMUtils.combineSkeletons?.(gltf.scene);
+  if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0(vrm);
+  vrm.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+  const root = new THREE.Group(); root.add(vrm.scene); if (o.scale) vrm.scene.scale.setScalar(o.scale);
+  const mixer = new THREE.AnimationMixer(vrm.scene), acts = {};
+  for (const c of src.clips) {
+    const a = mixer.clipAction(retarget(c, vrm, src)); acts[c.name] = a;
+    if (/Shoot|Enter|Start|Interact|Exit|Land|PickUp/.test(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
+  }
+  const A = { speed: 0, sit: 0, talk: 0, cast: 0, castHold: 0 }; let cur = null;
+  const play = (n, fade = 0.25) => { const a = acts[n]; if (!a || a === cur) return; a.reset().fadeIn(fade).play(); if (cur) cur.fadeOut(fade); cur = a; };
+  const choose = () => A.cast > 0 ? 'Spell_Simple_Shoot' : A.sit ? (A.talk ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop') : A.speed > 2.5 ? 'Jog_Fwd_Loop' : A.speed > 0.15 ? 'Walk_Loop' : A.talk ? 'Idle_Talking_Loop' : 'Idle_Loop';
+  let blink = 2;
+  root.tick = (dt, t) => {
+    if (A.cast > 0) { A.cast -= dt; A.castHold = Math.min(1, A.castHold + dt * 6); } else A.castHold = Math.max(0, A.castHold - dt * 1.5);
+    play(choose()); mixer.update(dt);
+    const em = vrm.expressionManager;                                  // blink + a little smile
+    if (em) { blink -= dt; const b = blink < 0.12 ? 1 - Math.abs(blink - 0.06) / 0.06 : 0; if (blink < 0) blink = 2 + Math.random() * 3; em.setValue('blink', b); em.setValue('happy', o.smile ?? 0.25); }
+    vrm.update(dt);                                                    // spring bones (hair, skirt) + look-at
+  };
+  root.setTime = (n, time) => { play(n, 0); acts[n].time = time; mixer.update(0); vrm.update(0); };
+  const hand = vrm.humanoid.getNormalizedBoneNode('rightHand');
+  root.userData = { vrm, A, acts, mixer, play, hand, model: vrm.scene };
+  return root;
+}

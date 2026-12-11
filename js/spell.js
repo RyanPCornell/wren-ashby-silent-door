@@ -1,0 +1,178 @@
+// Spelling magic: the word chain, the power meter, and the spell effects.
+// Spell 4 words in a row to cast; keep going up to 10 to power the spell up.
+import * as THREE from 'three';
+import * as TX from './tex.js';
+
+export const TIERS = [
+  { at: 4, name: 'Spark', spell: 'Spark of Light', col: '#ffd977' },
+  { at: 5, name: 'Glow', spell: 'Glowing Circle', col: '#9fe0ff' },
+  { at: 7, name: 'Blaze', spell: 'Pillar of Dawn', col: '#ffb46a' },
+  { at: 9, name: 'Tempest', spell: 'Starstorm', col: '#c79bff' },
+  { at: 10, name: 'Legendary', spell: 'Dawnburst', col: '#ffe08a' },
+];
+export function tierFor(n) { let t = null; TIERS.forEach(T => { if (n >= T.at) t = T; }); return t; }
+
+// ------------------------------------------------------------------ sound (synthesized, no files)
+let AC = null; function ac() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, t0, dur, type = 'sine', vol = 0.12, slide) { const a = ac(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime + t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, a.currentTime + t0 + dur); g.gain.setValueAtTime(0, a.currentTime + t0); g.gain.linearRampToValueAtTime(vol, a.currentTime + t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, a.currentTime + t0 + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + dur + 0.05); }
+function noise(t0, dur, vol, f0, f1) { const a = ac(), b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = b; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = 1.2; fl.frequency.setValueAtTime(f0, a.currentTime + t0); fl.frequency.exponentialRampToValueAtTime(f1, a.currentTime + t0 + dur); const g = a.createGain(); g.gain.setValueAtTime(vol, a.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t0 + dur); s.connect(fl).connect(g).connect(a.destination); s.start(a.currentTime + t0); }
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760];
+export const SFX = {
+  step(n) { const f = SCALE[Math.min(n - 1, 9)]; tone(f, 0, 0.5, 'triangle', 0.1); tone(f * 2, 0.03, 0.4, 'sine', 0.04); if (n >= 4) tone(f * 1.5, 0.06, 0.6, 'sine', 0.05); },
+  miss() { tone(220, 0, 0.25, 'square', 0.04, 160); tone(180, 0.12, 0.3, 'square', 0.03, 120); },
+  fizzle() { noise(0, 0.6, 0.12, 2000, 300); tone(330, 0, 0.4, 'sawtooth', 0.03, 110); },
+  cast(n) { noise(0, 0.5 + n * 0.12, 0.18 + n * 0.02, 300, 6000); const chord = n >= 10 ? [523, 659, 784, 1047, 1319] : n >= 7 ? [523, 659, 784, 1047] : [523, 659, 784];
+    chord.forEach((f, i) => { tone(f, 0.08 + i * 0.07, 1.6 + n * 0.2, 'triangle', 0.07); tone(f / 2, 0.1, 2 + n * 0.1, 'sine', 0.05); }); if (n >= 9) tone(65, 0, 2.5, 'sine', 0.3, 40); },
+};
+
+// ------------------------------------------------------------------ speech
+let voice = null;
+function pickVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /en[-_]US/.test(v.lang) && /Samantha|Ava|Allison|Google US/.test(v.name)) || vs.find(v => /^en/.test(v.lang)) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+export function say(text, rate = 0.85) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = rate; u.pitch = 1.05; speechSynthesis.speak(u); }
+
+// ------------------------------------------------------------------ 3D effects
+export function makeFX(E, hall, getHero) {
+  const { scene } = E, live = [], tmp = new THREE.Vector3();
+  const spark = TX.glowSprite('rgba(255,255,255,1)', 'rgba(255,220,160,0.55)');
+  function addFX(obj, life, upd) { scene.add(obj); live.push({ obj, life, t: 0, upd }); }
+
+  function burst(at, n, col, speed, size, grav = -2) {
+    const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { p.set([at.x, at.y, at.z], i * 3); const d = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.3 + Math.random() * 0.7)); d.y = Math.abs(d.y) * 0.8 + speed * 0.2; v.push(d); }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    const m = new THREE.PointsMaterial({ size: size * 70, sizeAttenuation: false, map: spark, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    addFX(new THREE.Points(g, m), 2.2, (o, t, dt) => { for (let i = 0; i < n; i++) { v[i].y += grav * dt; v[i].multiplyScalar(0.985); p[i * 3] += v[i].x * dt; p[i * 3 + 1] = Math.max(0.05, p[i * 3 + 1] + v[i].y * dt); p[i * 3 + 2] += v[i].z * dt; } g.attributes.position.needsUpdate = true; m.opacity = 1 - t / 2.2; });
+  }
+  function ring(at, words, col, size, life) {
+    const m = new THREE.MeshBasicMaterial({ map: TX.runeRing(words, '#ffffff'), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); r.rotation.x = -Math.PI / 2; r.position.set(at.x, 0.04, at.z);
+    addFX(r, life, (o, t) => { const k = Math.min(1, t / 0.6); const s = size * (0.2 + 0.8 * (1 - Math.pow(1 - k, 3))); o.scale.set(s, s, s); o.rotation.z = t * 0.6; m.opacity = Math.min(1, (life - t) / 0.8) * (0.8 + 0.2 * Math.sin(t * 9)); });
+  }
+  function pillar(at, col, h, r, life) {
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(col) }, uA: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 vUv; uniform float uT, uA; uniform vec3 uC; void main(){ float s = 0.6+0.4*sin(vUv.x*40.+vUv.y*12.-uT*8.); float a = (1.-vUv.y)*s*uA*(0.6+0.4*sin(vUv.y*20.-uT*14.)); gl_FragColor = vec4(uC*a*0.6 + vec3(a*0.08), 1.); }' });
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, h, 40, 1, true), mat); c.position.set(at.x, h / 2, at.z);
+    addFX(c, life, (o, t) => { mat.uniforms.uT.value = t; const k = Math.min(1, t / 0.35); o.scale.set(0.2 + k * 0.8 + Math.sin(t * 20) * 0.03, k, 0.2 + k * 0.8); mat.uniforms.uA.value = Math.min(1, (life - t) / 0.7); });
+  }
+  function shock(at, col, maxR, life) {
+    const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 64), m); r.rotation.x = -Math.PI / 2; r.position.set(at.x, 0.3, at.z);
+    addFX(r, life, (o, t) => { const k = t / life; const s = 0.5 + maxR * (1 - Math.pow(1 - k, 2)); o.scale.set(s, s, 1 + k * 4); m.opacity = 1 - k; });
+  }
+  function letters(at, words, col, n, life) {
+    const chars = words.join('').replace(/[^a-z]/gi, '').split(''); const g = new THREE.Group(); g.position.set(at.x, 0, at.z); const items = [];
+    for (let i = 0; i < n; i++) { const ch = chars[i % chars.length]; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.glyph(ch), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); g.add(sp); items.push({ sp, a: i / n * Math.PI * 2 * 3, r: 1.5 + (i % 5) * 0.5, y0: (i / n) * 2, sp0: 0.8 + Math.random() * 0.6 }); }
+    addFX(g, life, (o, t) => { items.forEach(it => { const a = it.a + t * it.sp0 * 2.2, y = it.y0 + t * 2.4 * it.sp0; it.sp.position.set(Math.cos(a) * it.r * (1 + t * 0.15), y, Math.sin(a) * it.r * (1 + t * 0.15)); const s = 0.55 + Math.sin(t * 6 + it.a) * 0.1; it.sp.scale.set(s, s, s); it.sp.material.opacity = Math.min(1, t * 3) * Math.min(1, (life - t) / 1); }); });
+  }
+  function dome(at, col, R, life) {
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(col) }, uA: { value: 1 } },
+      vertexShader: 'varying vec3 vN; varying vec2 vUv; void main(){ vUv=uv; vN = normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec3 vN; varying vec2 vUv; uniform float uT, uA; uniform vec3 uC; void main(){ vec2 g = abs(fract(vUv*vec2(36.,18.))-.5); float line = smoothstep(.46,.5,max(g.x,g.y)); float rim = pow(1.-abs(vN.z), 2.); float sweep = smoothstep(.0,.05, fract(vUv.y*2.-uT*.6)) * (1.-smoothstep(.05,.3,fract(vUv.y*2.-uT*.6))); float a = (line*.22 + sweep*.18)*uA*smoothstep(0.,.3,1.-vUv.y); gl_FragColor = vec4(uC*a, 1.); }' });
+    const d = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), mat); d.position.set(at.x, 0, at.z);
+    addFX(d, life, (o, t) => { mat.uniforms.uT.value = t; const k = Math.min(1, t / 1.2), s = R * (1 - Math.pow(1 - k, 3)); o.scale.set(s, s, s); o.rotation.y = t * 0.2; mat.uniforms.uA.value = Math.min(1, (life - t) / 1.5); });
+  }
+  function flash(at, col, power, life) {
+    const l = new THREE.PointLight(col, 0, 40, 1.2); l.position.set(at.x, 3, at.z);
+    addFX(l, life, (o, t) => { o.intensity = power * Math.max(0, 1 - t / life) * (t < 0.1 ? t / 0.1 : 1); });
+  }
+  function trail(col) { // sparkle along the wand while charging
+    const h = getHero(); h.userData.wandTip.getWorldPosition(tmp); burst(tmp.clone(), 24, col, 1.2, 0.12, -0.5);
+  }
+
+  const state = { shake: 0, slow: 1, slowT: 0, bloomBoost: 0, aurora: 0 };
+  function cast(n, words) {
+    const T = tierFor(n), h = getHero(), at = h.position.clone(); h.userData.wandTip.getWorldPosition(tmp); const tip = tmp.clone();
+    const col = new THREE.Color(T.col);
+    h.userData.A.cast = 1.6 + n * 0.12;
+    SFX.cast(n);
+    burst(tip, 50 + n * 18, col, 3 + n * 0.5, 0.16);
+    flash(at, col, 10 + n * 3, 1.4 + n * 0.1);
+    hall.flare.col.copy(col).multiplyScalar(1.3); hall.flare.amt = 0.4 + n * 0.05;
+    if (n >= 5) ring(at, words, col, 4 + (n - 4) * 1.6, 3 + n * 0.25);
+    if (n >= 7) { pillar(at, col, 26, 0.8 + (n - 7) * 0.35, 3.2); shock(at, col, 14 + n, 1.6); state.shake = Math.max(state.shake, 0.35); hall.flare.rise = 1; }
+    if (n >= 9) { letters(at, words, new THREE.Color('#ffffff').lerp(col, 0.5), 60, 5); state.shake = 0.8; state.aurora = Math.max(state.aurora, 0.6); E.banners.forEach(b => b.amp = 0.6); }
+    if (n >= 10) { dome(at, new THREE.Color('#ffe9b0'), 13, 6.5); state.slow = 0.3; state.slowT = 1.4; state.aurora = 1.2; state.bloomBoost = 0.35; setTimeout(() => { shock(at, new THREE.Color('#ffffff'), 30, 2.2); burst(at.clone().setY(2), 260, new THREE.Color('#ffd98a'), 9, 0.16, -3); }, 700); }
+    state.bloomBoost = Math.max(state.bloomBoost, 0.1 + n * 0.03);
+    // the hall reacts
+    hall.kids.forEach(k => { const d = Math.hypot(k.x - at.x, k.z - at.z); setTimeout(() => { k.hop = 0.08 + n * 0.012; k.look = Math.atan2(at.x - k.x, at.z - k.z) - (k.s > 0 ? -Math.PI / 2 : Math.PI / 2); setTimeout(() => { k.look = null; }, 4000); }, d * 60); });
+    return T;
+  }
+  function fizzle() { const h = getHero(); h.userData.wandTip.getWorldPosition(tmp); SFX.fizzle(); burst(tmp.clone(), 40, new THREE.Color('#8a8a8a'), 1.2, 0.35, 0.6); }
+
+  function update(dt) {
+    for (let i = live.length - 1; i >= 0; i--) { const f = live[i]; f.t += dt; f.upd && f.upd(f.obj, f.t, dt); if (f.t >= f.life) { scene.remove(f.obj); f.obj.traverse && f.obj.traverse(o => { o.geometry && o.geometry.dispose(); o.material && o.material.dispose && o.material.dispose(); }); live.splice(i, 1); } }
+    state.shake = Math.max(0, state.shake - dt * 0.8); state.bloomBoost = Math.max(0, state.bloomBoost - dt * 0.4);
+    state.aurora = Math.max(0.0, state.aurora - dt * 0.05); hall.sky.uAurora.value = state.aurora; hall.flare.rise = Math.max(0, hall.flare.rise - dt * 0.12);
+    E.banners.forEach(b => b.amp = Math.max(b.amp0, b.amp - dt * 0.15));
+    E.bloom.strength = 0.75 + state.bloomBoost;
+    if (state.slowT > 0) { state.slowT -= dt; if (state.slowT <= 0) state.slow = 1; }
+  }
+  return { cast, fizzle, trail, update, state };
+}
+
+// ------------------------------------------------------------------ the HTML spelling panel + meter
+export function makeSpellUI(WORDS, fx, onCast) {
+  const $ = id => document.getElementById(id);
+  const pool = [...WORDS.one.map(w => [w, 1]), ...WORDS.two.map(w => [w, 2]), ...WORDS.three.map(w => [w, 3])];
+  let level = 1, word = null, typed = '', chain = 0, spelled = [], busy = false;
+  // ---- Word Tracker: every word spelled correctly is saved on this device (key wren1-spelled)
+  const KEY = 'wren1-spelled'; let book = {}; try { book = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { book = {}; }
+  function record(w) { const r = book[w] || { n: 0, first: new Date().toISOString().slice(0, 10) }; r.n++; book[w] = r; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} drawTracker(); }
+  function drawTracker() {
+    const total = pool.length, got = pool.filter(p => book[p[0]]).length; $('trackN').textContent = `${got} / ${total}`;
+    $('trackList').innerHTML = [['One Bee', 1], ['Two Bee', 2], ['Three Bee', 3]].map(([nm, lv]) => { const ws = pool.filter(p => p[1] === lv).map(p => p[0]), n = ws.filter(w => book[w]).length;
+      return `<h3>${nm} <span>${n} / ${ws.length}</span></h3><div class="words">${ws.map(w => book[w] ? `<span class="w got">${w}</span>` : `<span class="w">${'\u2022'.repeat(Math.min(w.length, 10))}</span>`).join('')}</div>`; }).join('');
+  }
+  const notch = $('vial').querySelectorAll('.notch');
+  function pick() { let opts = pool.filter(p => p[1] === level && !spelled.includes(p[0]) && !book[p[0]]); if (!opts.length) opts = pool.filter(p => p[1] === level && !spelled.includes(p[0])); word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; draw(); say(word); }
+  function draw() {
+    const shown = word.replace(/[^a-z]/gi, ' ');
+    $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${typed[i] || ''}</span>` : `<span class="gap">${ch}</span>`).join('');
+    $('chainN').textContent = chain; $('castBtn').classList.toggle('ready', chain >= 4); $('castBtn').disabled = chain < 4 || busy;
+    const T = tierFor(chain); $('tierName').textContent = T ? T.name : chain ? `${4 - chain} more to cast` : 'Spell 4 words to cast';
+    $('fill').style.height = (chain * 10) + '%'; $('fill').style.background = T ? `linear-gradient(to top, ${T.col}, #fff)` : 'linear-gradient(to top,#6a5acd,#b8a8ff)';
+    notch.forEach((n, i) => n.classList.toggle('lit', i < chain));
+    document.querySelectorAll('.tierTag').forEach(t => t.classList.toggle('lit', chain >= +t.dataset.at));
+  }
+  function letterCount() { return word.replace(/[^a-z]/gi, '').length; }
+  function key(k) {
+    if (busy || !word) return;
+    if (k === 'back') { typed = typed.slice(0, -1); draw(); return; }
+    if (k === 'enter') { if (typed.length) submit(); return; }
+    // skip over spaces/hyphens in the target automatically
+    let target = word.replace(/[^a-z]/gi, '');
+    if (typed.length >= target.length) return; typed += k; draw();
+  }
+  function submit() {
+    const target = word.replace(/[^a-z]/gi, '').toLowerCase();
+    if (typed.toLowerCase() === target) {
+      chain++; spelled.push(word); record(word); SFX.step(chain); fx.trail(chain >= 4 ? tierFor(chain).col : '#b8a8ff');
+      $('slots').classList.add('good'); busy = true;
+      setTimeout(() => { $('slots').classList.remove('good'); busy = false; if (chain >= 10) doCast(); else pick(); }, 650);
+    } else {
+      SFX.miss(); busy = true; $('reveal').innerHTML = `It's spelled <b>${word}</b>`; $('slots').classList.add('bad');
+      setTimeout(() => { $('slots').classList.remove('bad'); $('reveal').textContent = ''; busy = false; if (chain >= 4) doCast(); else { if (chain > 0) fx.fizzle(); chain = 0; draw(); pick(); } }, 1900);
+    }
+    draw();
+  }
+  function doCast() {
+    const n = chain, used = spelled.slice(-n); const T = fx.cast(n, used); onCast && onCast(n, T, used);
+    chain = 0; $('panel').classList.add('away'); busy = true; draw();
+    const ban = $('banner'); ban.innerHTML = `<small>${T.name} · ${n} words</small>${T.spell}`; ban.style.setProperty('--c', T.col); ban.className = 'show t' + Math.min(n, 10);
+    setTimeout(() => { ban.className = ''; }, 2600 + n * 120);
+    setTimeout(() => { busy = false; $('panel').classList.remove('away'); pick(); }, 3400 + n * 200);
+  }
+  // keyboard
+  const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  $('kb').innerHTML = rows.map((r, i) => `<div class="row">${i === 2 ? '<button class="k wide" data-k="enter">Check</button>' : ''}${[...r].map(c => `<button class="k" data-k="${c}">${c}</button>`).join('')}${i === 2 ? '<button class="k wide" data-k="back">⌫</button>' : ''}</div>`).join('');
+  $('kb').addEventListener('pointerdown', e => { const b = e.target.closest('.k'); if (!b) return; e.preventDefault(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 120); key(b.dataset.k); });
+  addEventListener('keydown', e => { if ($('panel').classList.contains('closed')) return; if (/^[a-z]$/i.test(e.key)) key(e.key.toLowerCase()); else if (e.key === 'Backspace') key('back'); else if (e.key === 'Enter') key('enter'); });
+  $('hear').onclick = () => say(word); $('slow').onclick = () => say(word, 0.5);
+  $('castBtn').onclick = () => { if (chain >= 4 && !busy) doCast(); };
+  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); pick(); });
+  $('trackBtn').onclick = () => { drawTracker(); $('tracker').classList.add('show'); };
+  $('trackClose').onclick = () => $('tracker').classList.remove('show');
+  drawTracker();
+  return { open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain }) , _key: key };
+}

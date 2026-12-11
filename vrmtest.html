@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VRM test</title>
+<style>body{margin:0;background:#15121c;color:#eee;font:15px system-ui}#ui{position:fixed;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}button,select{font:inherit;padding:6px 10px;border-radius:8px;border:0;background:#3a3150;color:#fff}#msg{position:fixed;bottom:10px;left:10px;opacity:.8}</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js" } }
+</script></head><body>
+<div id="ui"><select id="file"></select><button data-a="Idle_Loop">Idle</button><button data-a="Walk_Loop">Walk</button><button data-a="Jog_Fwd_Loop">Jog</button><button data-a="Sitting_Talking_Loop">Sit + talk</button><button data-a="Idle_Talking_Loop">Talk</button><button data-a="Spell_Simple_Shoot">Cast</button><button data-a="Dance_Loop">Dance</button></div>
+<div id="msg">Loading...</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { makeVRMPerson } from './js/vrm.js?v=3';
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight); document.body.appendChild(R.domElement);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true;
+const S = new THREE.Scene(); S.background = new THREE.Color('#2a2438');
+const C = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 50); C.position.set(0, 1.0, 3.2);
+const ctl = new OrbitControls(C, R.domElement); window.__C = C; window.__S = S; window.__ctl = ctl; ctl.target.set(0, 0.75, 0); ctl.update();
+S.add(new THREE.HemisphereLight('#fff4e0', '#403050', 1.6)); const d = new THREE.DirectionalLight('#fff', 2.2); d.position.set(2, 4, 3); d.castShadow = true; S.add(d);
+const g = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: '#4a4058' })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; S.add(g);
+const list = await (await fetch('assets/vrm/list.json').catch(() => null))?.json().catch(() => []) ?? [];
+const sel = document.getElementById('file'), msg = document.getElementById('msg');
+list.forEach(f => sel.add(new Option(f, f)));
+let P = null, forced = 'Idle_Loop';
+async function show(f) {
+  if (P) S.remove(P); msg.textContent = 'Loading ' + f + '...';
+  try { P = await makeVRMPerson('assets/vrm/' + f); S.add(P); P.userData.play(forced, 0); msg.textContent = f; window.__P = P; }
+  catch (e) { msg.textContent = 'Error: ' + e.message; console.error(e); }
+}
+sel.onchange = () => show(sel.value);
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { forced = b.dataset.a; P?.userData.acts[forced] && (P.userData.acts[forced].reset(), P.userData.play(forced)); });
+if (list.length) show(list[0]); else msg.textContent = 'No models yet: export a .vrm from VRoid Studio into assets/vrm/ and add its name to assets/vrm/list.json';
+const clock = new THREE.Clock();
+R.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05);
+  if (P) { const A = P.userData.A; A.sit = /Sitting/.test(forced) ? 1 : 0; A.talk = /Talk/.test(forced) ? 1 : 0; A.speed = forced === 'Walk_Loop' ? 1 : forced === 'Jog_Fwd_Loop' ? 3 : 0;
+    if (forced === 'Spell_Simple_Shoot' || forced === 'Dance_Loop') { P.userData.play(forced); P.userData.mixer.update(dt); P.userData.vrm.update(dt); } else P.tick(dt, clock.elapsedTime); }
+  R.render(S, C); });
+addEventListener('resize', () => { C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); });
+</script></body></html>
