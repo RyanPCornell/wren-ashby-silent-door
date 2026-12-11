@@ -69,17 +69,15 @@ const NAME = { wren: ['Wren', '#e8c46a'], mom: ['Mom', '#9fe0c8'], dad: ['Dad', 
 CAST.wren = { p: wren };
 const people = []; // per-scene people (removed when the scene ends)
 async function person(o, at, ry = 0, sit = false, parent = null) {
-  const p = await makePerson(o); p.position.set(...at); p.rotation.y = ry; p.userData.A.sit = sit ? 1 : 0;
+  const p = typeof o === 'string' ? await makeVRMPerson(o, { smile: 0.2 }) : await makePerson(o); p.position.set(...at);
+  if (typeof o === 'string' && p.userData.vrm.lookAt) p.userData.vrm.lookAt.target = E.camera; p.rotation.y = ry; p.userData.A.sit = sit ? 1 : 0;
   p.userData.A.t0 = Math.random() * 5; p.setTime(sit ? 'Sitting_Idle_Loop' : 'Idle_Loop', Math.random() * 3);
   (parent || room.g).add(p); people.push(p); return p;
 }
 function clearPeople() { people.forEach(p => p.parent && p.parent.remove(p)); people.length = 0; Object.keys(CAST).forEach(k => { if (k !== 'wren') delete CAST[k]; }); }
 // grown-ups
-const ADULT = {
-  mom: { body: 'f', adult: true, plain: true, skin: 'light', hair: 'Long', hairColor: '#6a3418', cardigan: '#3a7a6a', skirt: '#3a3450', legs: '#4a4458', shoes: '#3a2a22' },
-  dad: { body: 'm', adult: true, plain: true, skin: 'light', tint: '#ffe8d8', hair: 'SimpleParted', hairColor: '#8a4a22', beard: '#8a4a22', cardigan: '#e8dcc4', legs: '#4a5a7a', shoes: '#3a2a22' },
-  delgado: { body: 'm', adult: true, plain: true, skin: 'dark', tint: '#ffe0c8', hair: 'Buzzed', hairColor: '#1c1410', cardigan: '#7a8a6a', legs: '#5a4a3a', shoes: '#2a1a12' },
-  pruitt: { body: 'f', adult: true, plain: true, skin: 'light', tint: '#fff0e6', hair: 'Buns', hairColor: '#b8b0a8', cardigan: '#8a2a3a', skirt: '#2a2a3a', legs: '#3a3440', shoes: '#2a1a1a' },
+const ADULT = { // VRoid grown-ups (models/vroid/*-project.vroid)
+  mom: 'assets/vrm/mom.vrm?v=1', dad: 'assets/vrm/dad.vrm?v=1', delgado: 'assets/vrm/delgado.vrm?v=1', pruitt: 'assets/vrm/pruitt.vrm?v=1',
 };
 // classmates: plain school clothes; girls wear below-the-knee skirts
 const KIDS = [

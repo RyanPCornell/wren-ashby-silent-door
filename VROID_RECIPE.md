@@ -54,3 +54,10 @@ Characters you make yourself in VRoid Studio are yours to use. Avoid VRoid Hub d
 Keep the full export in models/vrm-full/ (gitignored), then:
     python3 tools/shrink_vrm.py models/vrm-full/NAME.vrm assets/vrm/NAME.vrm
 Caps textures at 1024 px, thumbnail at 128 px, and drops all-zero morph data (about 16 MB -> 8 MB per kid; expressions and blink still work). Bump the ?v= on the .vrm URLs in js/main.js.
+
+## Dec 11 grown-ups (Prologue): default adult heights, whole-set outfits
+- Mom (June Ashby): Fem base, face set row 3 left, hairstyle row 2 right (shoulder bob) #7A3A22, eyes #4E8A52, height 161 cm; whole set green hoodie + long plaid skirt.
+- Dad (Ollie Ashby): Masc base, face set row 2 right, short hair (top right) #8A4A22, Head Size about -0.42 (reads adult, not teen), 175 cm; whole set dark shirt + khaki trousers.
+- Mr. Delgado: copy of Dad's project, hair #1E1A18, skin #B07A55 / #8A5A3E / #C89470; whole set tan double-breasted coat + olive trousers. No glasses (VRoid has none built in).
+- Ms. Pruitt: Fem base, face set row 2 right, tied-back low ponytail (no bun preset) #A8A6A2; whole set long black dress with white collar.
+- prologue.js: ADULT entries are .vrm URLs; person() loads a string with makeVRMPerson. Seated grown-ups still use SIT_ADULT 0.185.
