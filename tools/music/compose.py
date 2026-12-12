@@ -13,7 +13,7 @@ OUT = os.path.join(HERE, '..', '..', 'assets', 'music')
 CH = {'Dm': 'D F A', 'C': 'C E G', 'A': 'A C# E', 'A7': 'A C# E G', 'Gm': 'G Bb D', 'F': 'F A C', 'C7': 'C E G Bb', 'Bb': 'Bb D F',
       'D': 'D F# A', 'Bm': 'B D F#', 'G': 'G B D', 'Em': 'E G B', 'Am': 'A C E', 'B7': 'B D# F# A', 'Cmaj7': 'C E G B',
       'Amadd9': 'A C E B', 'Emadd9': 'E G B F#', 'Fmaj7': 'F A C E', 'Dsus': 'D G A', 'Asus': 'A D E',
-      'Eb': 'Eb G Bb', 'Cm': 'C Eb G', 'D7': 'D F# A C', 'E': 'E G# B', 'F#m': 'F# A C#', 'E7': 'E G# B D', 'Dmaj7': 'D F# A C#'}
+      'Eb': 'Eb G Bb', 'Cm': 'C Eb G', 'D7': 'D F# A C', 'E': 'E G# B', 'F#m': 'F# A C#', 'E7': 'E G# B D', 'Dmaj7': 'D F# A C#', 'Ab': 'Ab C Eb', 'Fm': 'F Ab C', 'G7': 'G B D F', 'Db': 'Db F Ab'}
 
 
 def notes(ch, octs):
@@ -371,7 +371,41 @@ def memory():
     render('memory', sc, wet=0.36, room=3.0, bright=4600)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory)
+
+# ====================================================================== 10. The Unspeller (the finale)
+# C minor, 4/4, slow and heavy: a low hammering string ostinato, a falling semitone motif in the horns that
+# sounds like something being crossed out, a whispering choir. The last 4 bars lift into C major: courage.
+UN_CH = ['Cm', 'Cm', 'Ab', 'G', 'Cm', 'Db', 'Ab', 'G7', 'Fm', 'Cm', 'Db', 'G', 'Fm', 'Ab', 'G', 'G7', 'Ab', 'Bb', 'C', 'C']
+UN_MOTIF = [('C4', 2), ('B3', 2), ('Eb4', 1.5), ('D4', 0.5), ('Db4', 4), ('G3', 2), ('Ab3', 2), ('G3', 4),
+            ('C4', 2), ('B3', 2), ('F4', 1.5), ('Eb4', 0.5), ('Db4', 4), ('C4', 2), ('B3', 2), ('G3', 4)]
+UN_HOPE = [('G4', 2), ('C5', 2), ('Eb5', 2), ('D5', 2), ('F5', 2), ('E5', 2), ('G5', 4), ('E5', 2), ('C5', 6)]
+
+
+def unspeller():
+    sc = Score(76, 4, 20)
+    for i, ch in enumerate(UN_CH):
+        b = 1 + i; r = root(ch, 2)
+        if i < 16:
+            for k in range(8):
+                sc.note('cello', b, 1 + k * 0.5, 0.42, r if k % 4 else root(ch, 1), 0.55 if k % 4 == 0 else 0.38, -0.15, attack=0.02, release=0.1)
+            sc.chord('strings', b, 1, 4, notes(ch, [3, 4, 4]), 0.3, 0.2, 0.8, attack=0.4, release=0.6)
+            sc.note('timpani', b, 1, 1, r, 0.5)
+        else:
+            sc.chord('strings', b, 1, 4, notes(ch, [3, 4, 5]), 0.4, 0.1, 1.0, attack=0.5, release=1.0)
+            arp(sc, 'harp', b, ch, [3, 4, 4, 5], 0.5, 0.42, 0.25)
+    sc.line('horn', 1, 1, UN_MOTIF, 0.55, -0.3, 1.0)
+    sc.line('horn', 9, 1, up(UN_MOTIF, -12), 0.4, 0.3, 0.7)
+    for b in (5, 9, 13):
+        pad(sc, 'choir', b, 4, UN_CH[b - 1], [3, 4, 4], 0.18, gain=0.7, attack=1.0, release=1.2)
+    sc.line('trumpet', 17, 1, UN_HOPE, 0.55, 0.1, 0.9)
+    pad(sc, 'choir', 17, 4, 'C', [4, 4, 5], 0.22, gain=0.8, attack=1.2, release=2.0)
+    for b in (1, 13):
+        sc.raw(cymbal_swell(4.5, 0.3), b + 3)
+    sc.raw(timp_roll(65.4, 2.4, 0.2, 0.9), 16, 1)
+    render('unspeller', sc, wet=0.32, room=2.6, bright=4800)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()
