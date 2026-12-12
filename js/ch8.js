@@ -410,8 +410,8 @@ async function sceneHeart() {
 function endCard() {
   let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem('wren1-spelled') || '{}')).length; } catch (e) {}
   $('end').querySelector('div').innerHTML = `<div class="kick">END OF CHAPTER 8</div><h2>Next: The Inks Cup</h2>
-    <p>A feast, a secret about black ink, and the train home. The Ending is still being built. You have spelled <b>${n}</b> bee words so far.</p>
-    <div class="btns"><a class="btn" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 8 again</button></div>`;
+    <p>A feast, a secret about black ink, and the train home. You have spelled <b>${n}</b> bee words so far.</p>
+    <div class="btns"><a class="btn" href="#ending">Begin the Ending</a><a class="btn ghost" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 8 again</button></div>`;
   $('end').classList.add('show'); music.cue('theme');
   $('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 }

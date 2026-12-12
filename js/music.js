@@ -4,7 +4,7 @@
 //   music.cue(null)         fade to silence
 //   music.duck(true)        sink under a spelling round, so "Hear it" stays clear
 // Music starts only after the player's first tap (browsers require it). A ♪ button turns it off and on.
-const TRACKS = { theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95 };   // per-piece level
+const TRACKS = { theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95, farewell: 0.85 };   // per-piece level
 const KEY = 'wren1-music';
 let ctx = null, bus = null, on = true, wanted = null, current = null, ducked = false;
 const buffers = {}, loading = {};

@@ -405,7 +405,32 @@ def unspeller():
     render('unspeller', sc, wet=0.32, room=2.6, bright=4800)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller)
+# ====================================================================== 11. Farewell (the end of Book One)
+# D major, 3/4, unhurried: a solo celesta, then strings and a warm horn take the same tune, then a quiet coda.
+FARE_CH = ['D', 'Bm', 'G', 'A', 'D', 'Bm', 'Em', 'A', 'G', 'D', 'Em', 'A', 'D', 'G', 'A', 'D']
+FARE_A = [('F#5', 2), ('E5', 1), ('D5', 2), ('A4', 1), ('B4', 1.5), ('C#5', 0.5), ('D5', 1), ('A4', 3),
+          ('F#5', 2), ('G5', 1), ('A5', 2), ('F#5', 1), ('G5', 1), ('F#5', 1), ('E5', 1), ('E5', 3),
+          ('D5', 2), ('E5', 1), ('F#5', 2), ('D5', 1), ('G5', 1.5), ('F#5', 0.5), ('E5', 1), ('C#5', 3),
+          ('D5', 1), ('F#5', 1), ('A5', 1), ('G5', 2), ('E5', 1), ('F#5', 1), ('E5', 1), ('C#5', 1), ('D5', 3)]
+
+
+def farewell():
+    sc = Score(76, 3, 32)
+    for rep in (0, 1):
+        for i, ch in enumerate(FARE_CH):
+            b = 1 + rep * 16 + i
+            waltz(sc, b, ch, 0.42 + rep * 0.1, gain=0.8)
+            if rep: pad(sc, 'strings', b, 1, ch, [3, 4, 4], 0.3, 0.1, 0.8, attack=0.4, release=0.8)
+    sc.line('celesta', 1, 1, FARE_A, 0.5, 0.15, 1.0)
+    sc.line('strings', 17, 1, FARE_A, 0.42, -0.1, 0.9, attack=0.12)
+    sc.line('horn', 17, 1, up(FARE_A, -12), 0.3, 0.25, 0.55)
+    for b in (25, 29):
+        pad(sc, 'choir', b, 4, FARE_CH[(b - 1) % 16], [4, 4, 5], 0.14, gain=0.6, attack=1.0, release=1.6)
+    sc.raw(chime_wind(4.0, 0.25), 32)
+    render('farewell', sc, wet=0.3, room=2.4, bright=5200)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller, farewell=farewell)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()

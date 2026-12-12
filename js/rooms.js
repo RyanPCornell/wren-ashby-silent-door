@@ -259,3 +259,6 @@ export function buildRooms() { return { bedroom: bedroom(), classroom: classroom
 export { paint };
 // shared builders for the chapter rooms (rooms1.js and later)
 export const KIT = { std, mesh, box, cyl, paint, sign, shell, windowOn, skyTex, wallpaper, books, lamp, chair, lights, speckle };
+
+// the bedroom on its own, for the last scene of the book
+export { bedroom as bedroomRoom };

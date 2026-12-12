@@ -390,3 +390,6 @@ function lake() {
 }
 
 export function buildRooms1() { return { library: library(), platform: platform(), compartment: compartment(), lake: lake() }; }
+
+// single rooms, for pages that only need one or two of them (the Ending's train home)
+export { platform as platformRoom, compartment as compartmentRoom };
