@@ -6,8 +6,8 @@
 //   room.cairn.word(text, k)  silver letters glowing on the cairn's face (k = 0..1)
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=12';
-import { makeLantern } from './rooms1.js?v=15';
+import { KIT } from './rooms.js?v=14';
+import { makeLantern } from './rooms1.js?v=17';
 const { std, mesh, box, cyl, paint } = KIT;
 const rnd = TX.rng(7777), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));

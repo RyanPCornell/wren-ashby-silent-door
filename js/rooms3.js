@@ -4,8 +4,8 @@
 // camera shots and (where something moves) a tick(dt, t). Props that the story moves are exported makers.
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=12';
-import { makeCastle } from './rooms1.js?v=15';
+import { KIT } from './rooms.js?v=14';
+import { makeCastle } from './rooms1.js?v=17';
 import { makeQuill } from './hall.js';
 const { std, mesh, box, cyl, paint, sign, windowOn, books, lights, speckle } = KIT;
 const rnd = TX.rng(3333), V = (x, y, z) => new THREE.Vector3(x, y, z);

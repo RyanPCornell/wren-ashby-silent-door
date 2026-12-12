@@ -506,7 +506,49 @@ def maple():
     render('maple', sc, wet=0.12, room=1.1, bright=7000)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller, farewell=farewell, maple=maple)
+# ====================================================================== 13. Porch Light (evenings at home: modern, relaxed)
+# F major, 4/4 at 92: maple's little sister for suppertime and the town library after dark. Rim-light drums, warm
+# electric piano, round bass and a sleepy guitar tune. Same kit as maple, so the two sit next to each other.
+POR_A = ['F', 'Dm', 'Bb', 'C']
+POR_B = ['Bb', 'C', 'Am', 'Dm', 'Bb', 'C', 'F', 'F']
+POR_MEL_A = [('A4', 1.5), ('C5', 0.5), ('F5', 1), ('C5', 1), ('D5', 1.5), ('C5', 0.5), ('A4', 2),
+             ('D5', 1), ('F5', 0.5), ('D5', 0.5), ('Bb4', 1), ('D5', 1), ('C5', 3), (None, 1),
+             ('A4', 1.5), ('C5', 0.5), ('F5', 1), ('G5', 1), ('F5', 1.5), ('D5', 0.5), ('A4', 2),
+             ('Bb4', 1), ('D5', 1), ('F5', 1), ('D5', 1), ('E5', 1), ('D5', 1), ('C5', 2)]
+POR_MEL_B = [('D5', 1.5), ('F5', 0.5), ('Bb5', 1), ('F5', 1), ('G5', 1.5), ('E5', 0.5), ('C5', 2),
+             ('C5', 1), ('E5', 1), ('A5', 1), ('G5', 1), ('F5', 3), (None, 1),
+             ('D5', 1.5), ('F5', 0.5), ('Bb5', 1), ('A5', 1), ('G5', 1), ('E5', 1), ('G5', 1), ('C5', 1),
+             ('F5', 4), (None, 4)]
+
+
+def lazy(sc, bar, fill=False):
+    sc.note('kick', bar, 1, 1, 'C2', 0.6); sc.note('kick', bar, 2.75, 1, 'C2', 0.35); sc.note('kick', bar, 3, 1, 'C2', 0.45)
+    for b in (2, 4): sc.note('snare', bar, b, 1, 'C3', 0.24, 0.05)
+    for k in range(8): sc.note('hat', bar, 1 + k * 0.5 + (0.06 if k % 2 else 0), 0.25, 'C6', 0.2 if k % 2 == 0 else 0.13, 0.25)
+    if fill:
+        for k, b in enumerate((4.5, 4.75)): sc.note('snare', bar, b, 0.25, 'C3', 0.16 + k * 0.05, 0.05)
+
+
+def porch():
+    sc = Score(92, 4, 28)
+    def bed(b, ch, drums=True, low=True, fill=False):
+        sc.chord('epiano', b, 1, 2.4, notes(ch, [3, 4, 4]) + [root(ch, 5)], 0.34, 0.0, 1.0, 0.5)
+        sc.chord('epiano', b, 3.5, 1.3, notes(ch, [4, 4, 4]), 0.24, 0.0, 1.0, 0.5)
+        riff(sc, b, ch, 0.26)
+        if low: bassline(sc, b, ch, 0.46)
+        if drums: lazy(sc, b, fill)
+    for i, ch in enumerate(POR_A): bed(1 + i, ch, drums=i > 1, low=i > 1)
+    for i, ch in enumerate(POR_A * 2): bed(5 + i, ch, fill=i == 7)
+    sc.line('pluck', 5, 1, POR_MEL_A, 0.6, 0.2, 1.0)
+    for i, ch in enumerate(POR_B):
+        bed(13 + i, ch, fill=i == 7); pad(sc, 'strings', 13 + i, 1, ch, [3, 4, 4], 0.1, gain=0.6)
+    sc.line('lead', 13, 1, POR_MEL_B, 0.3, 0.12, 1.0)
+    for i, ch in enumerate(POR_A * 2): bed(21 + i, ch, fill=i == 7)
+    sc.line('pluck', 21, 1, POR_MEL_A, 0.55, 0.2, 1.0); sc.line('glock', 21, 1, up(POR_MEL_A, 12), 0.08, 0.35, 0.9)
+    render('porch', sc, wet=0.16, room=1.2, bright=6000)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller, farewell=farewell, maple=maple, porch=porch)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()

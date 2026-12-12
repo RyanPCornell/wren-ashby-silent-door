@@ -4,8 +4,9 @@
 //   music.cue(null)         fade to silence
 //   music.duck(true)        sink under a spelling round, so "Hear it" stays clear
 // Music starts only after the player's first tap (browsers require it). A ♪ button turns it off and on.
-const TRACKS = { theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95, farewell: 0.85, maple: 0.62 };   // per-piece level
+const TRACKS = { theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95, farewell: 0.85, maple: 0.62, porch: 0.62 };   // per-piece level
 const KEY = 'wren1-music';
+let vol = 1; try { vol = +(localStorage.getItem('wren1-musicvol') || 1); } catch (e) {}   // Soft or Full, from Settings
 let ctx = null, bus = null, on = true, wanted = null, current = null, ducked = false;
 const buffers = {}, loading = {};
 try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
@@ -13,7 +14,7 @@ try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
 function ensure() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    bus = ctx.createGain(); bus.gain.value = on ? 1 : 0; bus.connect(ctx.destination);
+    bus = ctx.createGain(); bus.isMusic = true; bus.gain.value = on ? vol : 0; bus.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -51,7 +52,7 @@ function duck(v) {
 }
 function setOn(v) {
   on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {}
-  if (ctx) { const t = ctx.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(v ? 1 : 0, t + 0.6); }
+  if (ctx) { const t = ctx.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(v ? vol : 0, t + 0.6); }
   btn.classList.toggle('off', !v); btn.setAttribute('aria-label', v ? 'Turn music off' : 'Turn music on');
 }
 
@@ -69,5 +70,5 @@ new MutationObserver(() => duck(document.body.classList.contains('spelling'))).o
 // the first tap anywhere unlocks audio (the Begin button is usually that tap)
 addEventListener('pointerdown', function first() { removeEventListener('pointerdown', first, true); start(); }, true);
 
-export const music = { cue, start, duck, setOn, preload: n => load(n).catch(() => {}), get current() { return current && current.name; } };
+export const music = { cue, start, duck, setOn, setVolume: v => { vol = v; }, preload: n => load(n).catch(() => {}), get current() { return current && current.name; } };
 window.__music = music;

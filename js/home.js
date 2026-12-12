@@ -6,12 +6,12 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=21';
-import { platformRoom, compartmentRoom } from './rooms1.js?v=16';
-import { bedroomRoom } from './rooms.js?v=13';
+import { makeStory, V3, wait, SIT_KID } from './story.js?v=23';
+import { platformRoom, compartmentRoom } from './rooms1.js?v=18';
+import { bedroomRoom } from './rooms.js?v=15';
 import { makeToad, makeInkpup, makeSloth, makeSnackCart } from './creatures.js?v=2';
 import { makeCat } from './props.js?v=1';
-import { music } from './music.js?v=11';
+import { music } from './music.js?v=13';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-home';
@@ -259,7 +259,7 @@ function endCard() {
 $('loading').remove();
 let at = 0; try { at = (JSON.parse(localStorage.getItem(KEY) || '{}').scene) || 0; } catch (e) {}
 const jump = new URLSearchParams(location.search).get('scene'); if (jump !== null) at = Math.max(0, Math.min(2, +jump));
-music.cue('journey');
+music.cue(at === 2 ? 'maple' : 'journey');
 const RUN = [sceneTrain, scenePlatform, sceneMorning];
 const startBtn = $('start'); startBtn.disabled = false;
 startBtn.textContent = at > 0 && at < 3 ? 'Continue the journey home' : 'Ride the Lantern Line home';

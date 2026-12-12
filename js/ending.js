@@ -9,9 +9,9 @@ import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_ADULT } from './story.js?v=21';
+import { makeStory, V3, wait, SIT_ADULT } from './story.js?v=23';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=11';
+import { music } from './music.js?v=13';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-end';

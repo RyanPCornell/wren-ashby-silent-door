@@ -4,11 +4,11 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=21';
-import { buildRooms1 } from './rooms1.js?v=15';
+import { makeStory, V3, wait, SIT_KID } from './story.js?v=23';
+import { buildRooms1 } from './rooms1.js?v=17';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=11';
+import { music } from './music.js?v=13';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch1';
@@ -55,7 +55,7 @@ const save = n => { try { localStorage.setItem(KEY, JSON.stringify({ scene: n })
 
 // ================================================================ 1. The old town library, one minute to midnight
 async function sceneLibrary() {
-  music.cue('mystery');
+  music.cue('porch');   // still the ordinary world, until midnight strikes
   let mom, dad, lib; const room = R.library, D = room.door.userData;
   await card('Friday, 11:59 at Night', 'The old town library, Maple Street', async () => {
     enter('library'); clearPeople(); S.quill.visible = false; place(wren, room.spots.wren);
@@ -75,7 +75,7 @@ async function sceneLibrary() {
   ]);
   wren.userData.A.face = null;
   // ---- midnight
-  shot('clock', false, 1.2); await wait(1.0); await tween(1.2, k => { room.clock.minH.rotation.z = 0.1 * (1 - k); }); FX.bong(12); await wait(2.2);
+  shot('clock', false, 1.2); await wait(1.0); await tween(1.2, k => { room.clock.minH.rotation.z = 0.1 * (1 - k); }); FX.bong(12); music.cue('mystery', { fade: 3 }); await wait(2.2);
   shot('door', false, 0.9); await tween(2.5, k => { D.outline = k; }); SND.magic();
   await talk([
     ['wren', 'There was never a door there. I’ve counted those shelves. Twice.', { shot: 'wren', face: ['wren', { surprised: 1, happy: 0 }] }],
@@ -365,7 +365,7 @@ enter('library'); place(wren, R.library.spots.wren); shot([[2.6, 1.7, 3.6], [-0.
 $('loading').remove();
 let at = 0; try { at = (JSON.parse(localStorage.getItem(KEY) || '{}').scene) || 0; } catch (e) {}
 const jump = new URLSearchParams(location.search).get('scene'); if (jump !== null) at = Math.max(0, Math.min(3, +jump)); // ?scene=0..3 for testing
-music.cue('theme');
+music.cue(at === 0 || at >= 4 ? 'porch' : 'theme');
 const RUN = [sceneLibrary, scenePlatform, sceneTrain, sceneLake];
 const startBtn = $('start'); startBtn.disabled = false;
 startBtn.textContent = at > 0 && at < 4 ? 'Continue Chapter 1' : 'Begin Chapter 1';

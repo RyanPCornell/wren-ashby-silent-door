@@ -3,14 +3,14 @@
 // until her parents tell her everything and a paper crane arrives from Quillmoor.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { meet, CLASSMATES, STUDENTS } from './cast.js?v=15';
-import { makeVRMPerson } from './vrm.js?v=20';
-import { makeSpellUI } from './spell.js?v=10';
+import { meet, CLASSMATES, STUDENTS } from './cast.js?v=17';
+import { makeVRMPerson } from './vrm.js?v=22';
+import { makeSpellUI } from './spell.js?v=12';
 import { WORDS } from './block.js';
-import { buildRooms } from './rooms.js?v=12';
+import { buildRooms } from './rooms.js?v=14';
 import { makeCat, makeHat, makeCandyRain, makeBread, makeCrane, SND } from './props.js?v=1';
-import { seatOn, moodOf } from './seat.js?v=12';
-import { music } from './music.js?v=11';
+import { seatOn, moodOf } from './seat.js?v=14';
+import { music } from './music.js?v=13';
 
 const $ = id => document.getElementById(id), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
@@ -170,6 +170,7 @@ async function sceneBedroom() {
 
 // ================================================================ 2. Monday, Mr. Delgado's class
 async function sceneClassroom() {
+  music.cue('maple');
   let gus, hat, delgado, priya; const kids = [];
   await card('Monday', 'Mr. Delgado’s third-grade class, Maple Street Elementary', async () => {
     enter('classroom'); clearPeople(); place(wren, room.spots.wren);
@@ -227,6 +228,7 @@ async function sceneClassroom() {
 
 // ================================================================ 3. Thursday, bee practice in the gym
 async function sceneGym() {
+  music.cue('maple');
   let pruitt, rain = null;
   await card('Thursday After School', 'Bee practice with Ms. Pruitt, in the Maple Street gym', async () => {
     enter('gym'); clearPeople(); place(wren, room.spots.wren); room.bleach.position.y = 0;
@@ -264,7 +266,7 @@ async function sceneGym() {
 
 // ================================================================ 4. Thursday night, dinner, and the truth
 async function sceneKitchen() {
-  music.cue('maple');
+  music.cue('porch');
   let mom, dad, bread, cat;
   await card('Thursday Night', 'Dinner at the Ashbys’', async () => {
     enter('kitchen'); clearPeople();
@@ -294,7 +296,7 @@ async function sceneKitchen() {
   wren.userData.A.face = { surprised: 1, happy: 0 };
   await talk([
     ['dad', 'Now THAT is what I call a rise. Get it? A rise?', { shot: 'parents' }],
-    [null, 'Mom sighed the longest sigh in the history of sighs.', { do: () => music.cue('theme', { fade: 3 }) }],
+    [null, 'Mom sighed the longest sigh in the history of sighs.'],
     ['mom', 'It’s time, isn’t it?'],
     ['dad', 'It’s time.'],
     ['mom', 'Wren, sweetheart. You’re not imagining any of it. Words listen to you. They listen to all of us Ashbys.', { face: ['wren', { surprised: 0.4, happy: 0 }] }],
@@ -356,7 +358,7 @@ enter('bedroom'); place(wren, room.spots.wren); shot([[0.9, 1.3, 2.0], [-0.2, 1.
 $('loading').remove();
 let at = 0; try { at = (JSON.parse(localStorage.getItem(KEY) || '{}').scene) || 0; } catch (e) {}
 const jump = new URLSearchParams(location.search).get('scene'); if (jump !== null) at = Math.max(0, Math.min(3, +jump)); // ?scene=0..3 for testing
-music.cue('theme');
+music.cue('maple');   // the whole Prologue is the ordinary world: modern music throughout, the orchestra waits for magic
 const RUN = [sceneBedroom, sceneClassroom, sceneGym, sceneKitchen];
 const startBtn = $('start'); startBtn.disabled = false;
 startBtn.textContent = at > 0 && at < 4 ? 'Continue the Prologue' : 'Begin the Prologue';

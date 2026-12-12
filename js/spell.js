@@ -29,7 +29,7 @@ export const SFX = {
 let voice = null;
 function pickVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /en[-_]US/.test(v.lang) && /Samantha|Ava|Allison|Google US/.test(v.name)) || vs.find(v => /^en/.test(v.lang)) || null; }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-export function say(text, rate = 0.85) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = rate; u.pitch = 1.05; speechSynthesis.speak(u); }
+export function say(text, rate = 0.85) { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = rate * ((window.__SET && window.__SET.voice) || 1); u.pitch = 1.05; speechSynthesis.speak(u); }
 
 // ------------------------------------------------------------------ 3D effects
 export function makeFX(E, hall, getHero) {
@@ -140,7 +140,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
   // Typing a letter ends the peek early.
   let peeking = false, peekT = 0;
   function peekStart() {
-    const ms = Math.round(Math.min(4.5, 2.2 + letterCount() * 0.15) * 1000); peeking = true; clearTimeout(peekT);
+    const ms = Math.round(Math.min(4.5, 2.2 + letterCount() * 0.15) * 1000 * ((window.__SET && window.__SET.peek) || 1)); peeking = true; clearTimeout(peekT);
     $('slots').classList.add('peek'); $('reveal').innerHTML = `<span class="peekMsg">Remember it!</span><span class="peekBar"><i style="animation-duration:${ms}ms"></i></span>`; draw();
     peekT = setTimeout(peekEnd, ms);
   }
@@ -216,6 +216,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
   const lvButtons = () => document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', +x.dataset.lv === level));
   lvButtons();
   document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; try { localStorage.setItem('wren1-level', String(level)); } catch (e) {} lvButtons(); pick(); });
+  addEventListener('wren-level', e => { level = e.detail; lvButtons(); });   // from Settings: applies from the next word
   $('trackBtn').onclick = () => { drawTracker(); $('tracker').classList.add('show'); };
   $('trackClose').onclick = () => $('tracker').classList.remove('show');
   drawTracker();

@@ -40,7 +40,7 @@
   #hud .place { font: 700 20px 'Cinzel', serif; color: var(--gold); text-shadow: 0 2px 8px #000; letter-spacing: .06em; }
   #hud .hint { font-size: 16px; color: #d8cfe8; text-shadow: 0 1px 6px #000; margin-top: 2px; }
   #perf { position: fixed; right: 10px; bottom: 6px; font: 11px monospace; color: rgba(255,255,255,.35); z-index: 5; pointer-events: none; }
-  #spellOpen { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: 10px; }
+  #spellOpen { position: fixed; right: calc(max(16px, env(safe-area-inset-right)) + 60px); bottom: max(22px, env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: 10px; }
   #spellOpen.hide { display: none; }
   .hide { display: none !important; }
 
@@ -168,7 +168,7 @@
   <div class="series">THE WREN ASHBY BOOKS · ONE</div>
   <h1>Wren Ashby</h1>
   <h2>and the Silent Door</h2>
-  <p>Graphics preview: the Hall of Echoes on the night of the Inking. Tap the floor to walk, drag to look around, and spell four words in a row to cast a spell. Keep going to ten to power it up.</p>
+  <p>Explore the Hall of Echoes on the night of the Inking. Tap the floor to walk, drag to look around, and spell four words in a row to cast a spell. Keep going to ten to power it up.</p>
   <button class="btn" id="start">Enter the Hall</button>
   <br><a class="hallLink" href="./">Back to the story</a>
 </div></div>
@@ -227,6 +227,6 @@
   <p>A steam train that runs on spelled words is waiting at the old town library. You have spelled <b id="endWords">0</b> bee words so far.</p>
   <div class="btns"><a class="btn" href="#ch1">Begin Chapter 1</a><button class="btn ghost" id="again">Play the Prologue again</button></div>
 </div></div>
-<script type="module" src="js/main.js?v=133"></script>
+<script type="module" src="js/main.js?v=135"></script>
 </body>
 </html>

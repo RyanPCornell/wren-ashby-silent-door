@@ -7,12 +7,12 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=21';
+import { makeStory, V3, wait } from './story.js?v=23';
 import { forest } from './rooms7.js?v=6';
-import { makeLantern } from './rooms1.js?v=15';
+import { makeLantern } from './rooms1.js?v=17';
 import { makeToad, makeInkpup, makeSnickerwing, makeGlimmerfox } from './creatures.js?v=2';
 import { makeQuill } from './hall.js';
-import { music } from './music.js?v=11';
+import { music } from './music.js?v=13';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch7';
