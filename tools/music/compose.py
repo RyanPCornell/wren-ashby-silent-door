@@ -430,7 +430,83 @@ def farewell():
     render('farewell', sc, wet=0.3, room=2.4, bright=5200)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller, farewell=farewell)
+# ====================================================================== 12. Maple Street (Wren at home: modern and sunny)
+# C major, 4/4 at 112: a light pop groove (kick, snare/clap backbeat, sixteenth shaker), electric-piano chords,
+# a plucked-guitar riff, a round synth bass and a bright, whistly lead. Dry, like a bedroom, not a cathedral.
+MAP_A = ['C', 'G', 'Am', 'F']
+MAP_B = ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C']
+MAP_MEL_A = [(None, 1), ('E5', 0.5), ('G5', 0.5), ('A5', 1), ('G5', 0.5), ('E5', 0.5),
+             ('D5', 1.5), ('E5', 0.5), ('D5', 1), ('B4', 1),
+             ('C5', 0.5), ('E5', 0.5), ('A5', 1), ('G5', 0.5), ('E5', 1), ('C5', 0.5),
+             ('D5', 0.5), ('C5', 0.5), ('A4', 1), (None, 2),
+             (None, 1), ('E5', 0.5), ('G5', 0.5), ('A5', 1), ('C6', 0.5), ('B5', 0.5),
+             ('G5', 1.5), ('A5', 0.5), ('G5', 1), ('D5', 1),
+             ('E5', 0.5), ('G5', 0.5), ('C6', 1), ('B5', 0.5), ('A5', 1), ('G5', 0.5),
+             ('F5', 1), ('E5', 0.5), ('D5', 0.5), ('C5', 2)]
+MAP_MEL_B = [('A5', 1.5), ('G5', 0.5), ('F5', 1), ('A5', 1), ('B5', 1.5), ('A5', 0.5), ('G5', 2),
+             ('G5', 1.5), ('E5', 0.5), ('B4', 1), ('E5', 1), ('C5', 3), (None, 1),
+             ('A5', 1.5), ('G5', 0.5), ('F5', 1), ('C6', 1), ('B5', 1), ('D6', 1), ('C6', 0.5), ('B5', 0.5), ('G5', 1),
+             ('C6', 4), (None, 4)]
+GUIT = [0, 2, 1, 2, 0, 2, 1, 2]   # which chord tone, eighth by eighth
+
+
+def groove(sc, bar, full=True, fill=False):
+    for b in (1, 3): sc.note('kick', bar, b, 1, 'C2', 0.85)
+    if full: sc.note('kick', bar, 3.5, 1, 'C2', 0.55)
+    for b in (2, 4):
+        sc.note('snare', bar, b, 1, 'C3', 0.45 if full else 0.3, 0.05)
+        if full: sc.note('clap', bar, b, 1, 'C3', 0.4, -0.1)
+    for k in range(8):
+        sc.note('hat', bar, 1 + k * 0.5, 0.25 if k != 7 else 0.5, 'C6', 0.32 if k % 2 else 0.22, 0.25)
+    if full:
+        for k in range(16): sc.note('shaker', bar, 1 + k * 0.25, 0.25, 'C6', 0.22 if k % 2 else 0.12, -0.35)
+    if fill:
+        for k, b in enumerate((3, 3.5, 4, 4.25, 4.5, 4.75)): sc.note('snare', bar, b, 0.25, 'C3', 0.22 + k * 0.06, 0.05)
+
+
+def keys(sc, bar, ch):
+    # electric piano: an off-beat "push" voicing, very light
+    v = notes(ch, [4, 4, 4]) + [root(ch, 5)]
+    for b, l, vel in ((1, 1.4, 0.38), (2.5, 0.9, 0.3), (4, 0.9, 0.3)):
+        sc.chord('epiano', bar, b, l, v, vel, 0.0, 1.0, 0.5)
+
+
+def riff(sc, bar, ch, vel=0.45):
+    tones = notes(ch, [3, 4, 4])
+    for k, i in enumerate(GUIT): sc.note('pluck', bar, 1 + k * 0.5, 0.45, tones[i], vel * (1.0 if k % 2 == 0 else 0.75), -0.4)
+
+
+def bassline(sc, bar, ch, vel=0.6):
+    r = root(ch, 2); fifth = notes(ch, [2, 2, 2])[2]
+    for b, l, n in ((1, 1.5, r), (2.5, 0.5, r), (3, 1, fifth), (4, 0.5, r), (4.5, 0.5, notes(ch, [2, 3, 2])[1])):
+        sc.note('bass', bar, b, l, n, vel)
+
+
+def maple():
+    sc = Score(112, 4, 32)
+    # intro: e-piano and guitar, light groove
+    for i, ch in enumerate(MAP_A):
+        b = 1 + i; keys(sc, b, ch); riff(sc, b, ch, 0.35); groove(sc, b, full=False, fill=(i == 3))
+    # verse x2 with the lead melody
+    for rep in (0, 1):
+        for i, ch in enumerate(MAP_A * 2):
+            b = 5 + rep * 8 + i
+            keys(sc, b, ch); riff(sc, b, ch); bassline(sc, b, ch); groove(sc, b, full=True, fill=(i == 7))
+        sc.line('lead', 5 + rep * 8, 1, MAP_MEL_A, 0.42 if rep == 0 else 0.48, 0.15, 1.0)
+        if rep: sc.line('glock', 13, 1, up(MAP_MEL_A, 12), 0.13, 0.35, 0.9)
+    # bridge: lifts, claps everywhere, strings pad underneath for a little warmth
+    for i, ch in enumerate(MAP_B):
+        b = 21 + i
+        keys(sc, b, ch); riff(sc, b, ch, 0.4); bassline(sc, b, ch, 0.62); groove(sc, b, full=True, fill=(i == 7))
+        pad(sc, 'strings', b, 1, ch, [3, 4, 4], 0.12, gain=0.7)
+    sc.line('lead', 21, 1, MAP_MEL_B, 0.5, 0.15, 1.0)
+    # turnaround back to the top (the loop restarts at the intro)
+    for i, ch in enumerate(MAP_A):
+        b = 29 + i; keys(sc, b, ch); riff(sc, b, ch, 0.4); bassline(sc, b, ch, 0.5); groove(sc, b, full=(i < 3), fill=(i == 3))
+    render('maple', sc, wet=0.12, room=1.1, bright=7000)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory, unspeller=unspeller, farewell=farewell, maple=maple)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()

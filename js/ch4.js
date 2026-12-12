@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=7';
+import { makeStory, V3, wait } from './story.js?v=16';
 import { buildRooms4 } from './rooms4.js?v=8';
 import { makeToad, makeInkpup, makeDragon, makeBookGolem } from './creatures.js?v=2';
-import { music } from './music.js?v=1';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch4';
@@ -434,9 +434,9 @@ async function sceneAfter() {
   await talk([
     [null, 'Professor Nightingale bent down and picked up the end of the fallen chain. She turned it over in her long fingers.', { shot: [[1.0, 1.4, -10.1], [-0.3, 1.1, -12.6]] }],
     ['nightingale', 'This chain did not break, Miss Finch. It was cut.'],
-    [null, 'She looked at the four of them for a long moment. Then she looked, for a much longer moment, at Professor Ashgrove.'],
+    [null, 'She looked at the four of them for a long moment. Then she looked, for a much longer moment, at Professor Ashgrove.', { do: () => { S.lookAt(ngale, wren); ngale.userData.A.face = { sad: 0.2, happy: 0 }; setTimeout(() => { S.lookAt(ngale, ash); ngale.userData.A.face = { angry: 0.35, happy: 0 }; }, 1800); } }],
     ['ashgrove', 'Vesper. They are eleven years old. They don’t carry bolt cutters.', { shot: [[-0.3, 1.5, 2.4], [bp.x + 0.1, 1.55, bp.z + 0.7]] }],
-    ['nightingale', 'No. They don’t.', { shot: [[0.8, 1.6, -10.3], [-0.3, 1.55, -12.5]] }],
+    ['nightingale', 'No. They don’t.', { shot: [[0.8, 1.6, -10.3], [-0.3, 1.55, -12.5]], do: () => { S.lookAt(ngale, null); ngale.userData.A.face = null; } }],
   ]);
   vale = await grown('vale', [2.4, 0, 3.2, -2.4]); puff(V3(2.4, 1.2, 3.2), '#c8b0ff', 12, 0.6); FX.chime(523);
   await talk([

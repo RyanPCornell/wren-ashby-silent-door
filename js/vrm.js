@@ -24,6 +24,7 @@ const MAP = {
   pinky_01_r: 'rightLittleProximal', pinky_02_r: 'rightLittleIntermediate', pinky_03_r: 'rightLittleDistal',
 };
 
+const SGN = 1;      // which way 'left' is in the normalized rig (flip to -1 if gestures mirror)
 let SRC = null;   // { clips, rest: {bone: {world quat, parent world quat}}, hipsY }
 async function loadSource() {
   if (SRC) return SRC;
@@ -81,18 +82,45 @@ export async function makeVRMPerson(url, o = {}) {
     const a = mixer.clipAction(retarget(c, vrm, src)); acts[c.name] = a;
     if (/Shoot|Enter|Start|Interact|Exit|Land|PickUp/.test(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
   }
-  const A = { speed: 0, sit: 0, talk: 0, cast: 0, castHold: 0, face: null, speak: 0 }; let cur = null;
+  const A = { speed: 0, sit: 0, talk: 0, cast: 0, castHold: 0, face: null, speak: 0, look: 0, tilt: 0, mood: null }; let cur = null;
+  // look: turn the head left/right (radians-ish, + = toward the character's left) on top of whatever the body is doing
+  // arms: procedural gestures layered on top of the body clip. A.gesture = 'wave' | 'wave2' | 'hug' | 'raise' | 'clap' | null
+  const NB = n => vrm.humanoid.getNormalizedBoneNode(n);
+  const ARM = { lu: NB('leftUpperArm'), ll: NB('leftLowerArm'), ru: NB('rightUpperArm'), rl: NB('rightLowerArm') };
+  const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'XYZ'));
+  const GEST = {   // target pose per bone: [upper, lower] for left and right; null = leave that arm to the clip
+    wave:  { r: [E(0, 0, -SGN * 1.25), E(0, -SGN * 1.3, 0)], swing: 'r' },
+    wave2: { l: [E(0, 0, SGN * 1.25), E(0, SGN * 1.3, 0)], r: [E(0, 0, -SGN * 1.25), E(0, -SGN * 1.3, 0)], swing: 'lr' },
+    raise: { r: [E(0, 0, -SGN * 1.35), E(0, 0, 0)] },
+    hug:   { l: [E(0, -SGN * 0.8, SGN * 0.3), E(0, -SGN * 0.65, 0)], r: [E(0, SGN * 0.8, -SGN * 0.3), E(0, SGN * 0.65, 0)] },
+    clap:  { l: [E(0, -SGN * 1.2, -SGN * 0.35), E(0, -SGN * 0.9, 0)], r: [E(0, SGN * 1.2, SGN * 0.35), E(0, SGN * 0.9, 0)], clap: true },
+  };
+  let gw = 0, gName = null; const qT = new THREE.Quaternion();
+  root.userData.ARM = ARM;
+  const neckB = vrm.humanoid.getNormalizedBoneNode('neck'), headB = vrm.humanoid.getNormalizedBoneNode('head'), qL = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), RX = new THREE.Vector3(1, 0, 0); let lk = 0, tl = 0;
   const play = (n, fade = 0.25) => { const a = acts[n]; if (!a || a === cur) return; a.reset().fadeIn(fade).play(); if (cur) cur.fadeOut(fade); cur = a; };
-  const choose = () => A.cast > 0 ? 'Spell_Simple_Shoot' : A.sit ? (A.talk ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop') : A.speed > 2.5 ? 'Jog_Fwd_Loop' : A.speed > 0.15 ? 'Walk_Loop' : A.talk ? 'Idle_Talking_Loop' : 'Idle_Loop';
+  const choose = () => A.act && acts[A.act] ? A.act : A.cast > 0 ? 'Spell_Simple_Shoot' : A.sit ? (A.talk ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop') : A.speed > 2.5 ? 'Jog_Fwd_Loop' : A.speed > 0.15 ? 'Walk_Loop' : A.talk ? 'Idle_Talking_Loop' : 'Idle_Loop';
   let blink = 2; const face = {};
   root.tick = (dt, t) => {
     if (A.cast > 0) { A.cast -= dt; A.castHold = Math.min(1, A.castHold + dt * 6); } else A.castHold = Math.max(0, A.castHold - dt * 1.5);
     play(choose()); mixer.update(dt);
+    lk += ((A.look || 0) - lk) * Math.min(1, dt * 5);
+    if (A.gesture) gName = A.gesture; gw += ((A.gesture ? 1 : 0) - gw) * Math.min(1, dt * 6);
+    if (gName && gw > 0.01 && GEST[gName]) { const G = GEST[gName];
+      for (const side of ['l', 'r']) { const T = G[side]; if (!T) continue; const up = ARM[side + 'u'], lo = ARM[side + 'l']; if (!up || !lo) continue;
+        up.quaternion.slerp(T[0], gw); qT.copy(T[1]);
+        if (G.swing && G.swing.includes(side)) qT.multiply(E(0, 0, Math.sin(t * 9) * 0.45));
+        if (G.clap) qT.multiply(E(0, (side === 'l' ? -1 : 1) * SGN * (Math.sin(t * 12) * 0.5 + 0.5) * 0.35, 0));
+        lo.quaternion.slerp(qT, gw); } }
+    else if (gw <= 0.01) gName = null;
+    tl += ((A.tilt || 0) - tl) * Math.min(1, dt * 4);   // tilt: + looks up, - looks down
+    if (Math.abs(tl) > 0.005) { if (neckB) neckB.quaternion.multiply(qL.setFromAxisAngle(RX, -tl * 0.3)); if (headB) headB.quaternion.multiply(qL.setFromAxisAngle(RX, -tl * 0.45)); }
+    if (Math.abs(lk) > 0.005) { if (neckB) neckB.quaternion.multiply(qL.setFromAxisAngle(UP, lk * 0.4)); if (headB) headB.quaternion.multiply(qL.setFromAxisAngle(UP, lk * 0.5)); }
     const em = vrm.expressionManager;                                  // blink + a little smile
     if (em) {
       blink -= dt; const b = blink < 0.12 ? 1 - Math.abs(blink - 0.06) / 0.06 : 0; if (blink < 0) blink = 2 + Math.random() * 3;
       // A.face = { surprised: 1 } etc. eases in a different expression; null returns to the resting smile
-      const want = Object.assign({ happy: o.smile ?? 0.25, surprised: 0, sad: 0, angry: 0, relaxed: 0 }, A.face || {});
+      const want = Object.assign({ happy: o.smile ?? 0.25, surprised: 0, sad: 0, angry: 0, relaxed: 0 }, A.face || A.mood || {});
       for (const k in want) { face[k] = (face[k] ?? 0) + (want[k] - (face[k] ?? 0)) * Math.min(1, dt * 6); em.setValue(k, face[k]); }
       em.setValue('blink', A.face && A.face.surprised > 0.5 ? 0 : b);
       if (A.speak > 0) { A.speak -= dt; em.setValue('aa', Math.max(0, Math.sin(t * 18)) * 0.5); } else em.setValue('aa', 0);

@@ -3,13 +3,14 @@
 // until her parents tell her everything and a paper crane arrives from Quillmoor.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { meet, CLASSMATES, STUDENTS } from './cast.js?v=1';
-import { makeVRMPerson } from './vrm.js?v=6';
+import { meet, CLASSMATES, STUDENTS } from './cast.js?v=10';
+import { makeVRMPerson } from './vrm.js?v=15';
 import { makeSpellUI } from './spell.js?v=5';
 import { WORDS } from './block.js';
-import { buildRooms } from './rooms.js?v=2';
+import { buildRooms } from './rooms.js?v=7';
 import { makeCat, makeHat, makeCandyRain, makeBread, makeCrane, SND } from './props.js?v=1';
-import { music } from './music.js?v=1';
+import { seatOn, moodOf } from './seat.js?v=7';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = s => new Promise(r => setTimeout(r, s * 1000));
@@ -91,14 +92,14 @@ function sayLine(who, text) {
     const [nm, col] = who ? NAME[who] : ['', ''];
     $('talk').classList.remove('hide'); document.body.classList.add('talking');
     $('who').textContent = nm; $('who').style.color = col; $('talk').classList.toggle('narr', !who);
-    const sp = who && CAST[who] && CAST[who].p && CAST[who].p.userData.A ? CAST[who].p : null; if (sp) { sp.userData.A.talk = 1; sp.userData.A.speak = Math.min(4, text.length * 0.045); }
+    const sp = who && CAST[who] && CAST[who].p && CAST[who].p.userData.A ? CAST[who].p : null; if (sp) { sp.userData.A.talk = 1; sp.userData.A.speak = Math.min(4, text.length * 0.045); sp.userData.A.mood = moodOf(text); }
     // typewriter (tags are kept whole)
     const parts = text.match(/<[^>]+>|[^<]/g) || []; let i = 0, acc = 0; const out = $('line');
     const draw = () => { out.innerHTML = parts.slice(0, i).join(''); };
     typing = { finish() { i = parts.length; draw(); typing = null; tweens.delete(fn); } };
     const fn = dt => { acc += dt * 55; while (acc > 1 && i < parts.length) { i++; acc--; } draw(); if (i >= parts.length) { typing = null; tweens.delete(fn); } };
     tweens.add(fn); out.innerHTML = '';
-    talkDone = () => { if (sp) sp.userData.A.talk = 0; res(); };
+    talkDone = () => { if (sp) { sp.userData.A.talk = 0; sp.userData.A.mood = null; } res(); };
   });
 }
 async function talk(lines) {
@@ -126,7 +127,7 @@ async function practice(label) {
 
 // ================================================================ 1. Saturday morning, Wren's bedroom
 async function sceneBedroom() {
-  music.cue('home');
+  music.cue('maple');
   await card('Saturday Morning', 'Wren’s room, thirty-seven days before the District Spelling Bee', async () => {
     enter('bedroom'); clearPeople(); place(wren, room.spots.wren);
     const cat = makeCat(); const b = room.spots.bed; cat.position.set(b[0] + 0.1, b[1], b[2] + 0.3); cat.rotation.y = 0.5; room.g.add(cat); tickers.add(cat.tick); people.push(cat); CAST.pudding = { p: cat }; room.cat = cat;
@@ -151,7 +152,9 @@ async function sceneBedroom() {
     ['mom', 'Wren! Pancakes!', { shot: 'door' }],
   ]);
   cat.userData.S.home.set(room.spots.bed[0] + 0.1, room.spots.bed[1], room.spots.bed[2] + 0.3); cat.userData.S.mode = 'land';
-  const mom = await person(ADULT.mom, [room.spots.door[0] - 0.4, 0, room.spots.door[2]], Math.PI / 2); CAST.mom = { p: mom };
+  // the door swings open, and Mom steps in from the hall
+  shot('door', false, 1.0); SND.creak?.(); await tween(1.0, k => room.door.open(1 - Math.pow(1 - k, 2)));
+  const mom = await person(ADULT.mom, [room.spots.door[0] - 0.5, 0, room.spots.door[2]], Math.PI / 2); CAST.mom = { p: mom };
   await walkTo(mom, -1.45, 1.15, 0.9); await turnTo(mom, Math.PI / 2 + 0.6);
   wren.userData.A.face = { surprised: 0.4, happy: 0.1 };
   await talk([
@@ -159,23 +162,23 @@ async function sceneBedroom() {
     ['wren', 'Pudding was on the ceiling. Swimming. I spelled ten words in a row, and she just... floated.', { shot: 'spell' }],
     ['pudding', 'Mrrrr.', { shot: 'cat', do: () => SND.purr() }],
     ['mom', 'Cats love high places, sweetheart.', { shot: 'door' }],
-    [null, 'Mom said it a little too quickly. Then she looked up at the ceiling for a long, long moment.', { do: () => { mom.userData.A.look = 0; } }],
-    ['mom', 'Pancakes. Bring your word list.'],
+    [null, 'Mom said it a little too quickly. Then she looked up at the ceiling for a long, long moment.', { do: () => { mom.userData.A.tilt = 1.2; mom.userData.A.face = { surprised: 0.4, happy: 0 }; } }],
+    ['mom', 'Pancakes. Bring your word list.', { do: () => { mom.userData.A.tilt = 0; mom.userData.A.face = null; } }],
   ]);
   wren.userData.A.face = null; save(1);
 }
 
 // ================================================================ 2. Monday, Mr. Delgado's class
 async function sceneClassroom() {
-  let gus, hat, delgado, priya;
+  let gus, hat, delgado, priya; const kids = [];
   await card('Monday', 'Mr. Delgado’s third-grade class, Maple Street Elementary', async () => {
     enter('classroom'); clearPeople(); place(wren, room.spots.wren);
     delgado = await person(ADULT.delgado, room.spots.teacher.slice(0, 3), room.spots.teacher[3]); CAST.delgado = { p: delgado };
     // classmates at their desks (Wren's own desk, front row, stays empty)
     const free = room.desks.filter((d, i) => i !== 2); let ki = 0;
     for (const d of free) {
-      if (d === room.spots.gusDesk) { gus = await person(GUS, [d.x, 0.38 - SIT_KID, d.z - 0.03], Math.PI, true); CAST.gus = { p: gus }; continue; }
-      if (ki >= KIDS.length) continue; const k = await person(KIDS[ki], [d.x, 0.38 - SIT_KID, d.z - 0.03], Math.PI + (Math.random() - 0.5) * 0.3, true); k.userData.A.talk = ki % 3 === 0 ? 1 : 0; if (ki === 0) { priya = k; CAST.priya = { p: k }; } ki++;
+      if (d === room.spots.gusDesk) { gus = await person(GUS, [d.x, 0.38 - SIT_KID, d.z - 0.03], Math.PI, true); CAST.gus = { p: gus }; seatOn(gus, d.x, d.z, 0.38, Math.PI, { thigh: 0.06 }); continue; }
+      if (ki >= KIDS.length) continue; const k = await person(KIDS[ki], [d.x, 0.38 - SIT_KID, d.z - 0.03], Math.PI, true); seatOn(k, d.x, d.z, 0.38, Math.PI + (Math.random() - 0.5) * 0.3, { thigh: 0.06 }); k.userData.desk = d; kids.push(k); k.userData.A.talk = ki % 3 === 0 ? 1 : 0; if (ki === 0) { priya = k; CAST.priya = { p: k }; } ki++;
     }
     hat = makeHat(); hat.scale.setScalar(1.1); gus.userData.attach('head', hat, V3(0, 0.185, 0)); tickers.add(hat.tick);
     shot('open', true);
@@ -203,10 +206,18 @@ async function sceneClassroom() {
   const sq = setInterval(() => SND.squeak(), 600);
   cam.follow = hat; cam.followOff.set(-1.1, 0.9, 1.6); cam.rate = 1.4; await wait(4.8); clearInterval(sq);
   await talk([['priya', 'It has whiskers!', { shot: 'room' }]]);
+  // the whole class jumps up, out into the aisles, and after the hat through the door
+  function chase() {
+    kids.forEach((k, i) => { const d = k.userData.desk, aisle = d.x + (d.x < 4 ? 1.0 : -1.0);
+      setTimeout(async () => { k.userData.A.sit = 0; k.userData.A.talk = 1; k.position.y = 0; await turnTo(k, Math.atan2(aisle - k.position.x, 0), 0.25);
+        await walkTo(k, aisle, d.z + 0.35, 2.2); await walkTo(k, dr[0] - 0.5 - (i % 3) * 0.25, dr[2] + ((i % 2) - 0.5) * 0.5, 2.4);
+        await walkTo(k, dr[0] + 0.8, dr[2], 2.4); k.visible = false; }, 150 + i * 220); });
+    setTimeout(async () => { gus.userData.A.sit = 0; gus.position.y = 0; const g = room.spots.gusDesk; await walkTo(gus, g.x + 1.0, g.z + 0.35, 2.0); await walkTo(gus, dr[0] - 0.3, dr[2], 2.4); }, 900);
+  }
   await talk([
     ['delgado', 'Everyone stay calm! Nobody chase the hat!', { shot: 'teacher' }],
-    [null, 'Everyone chased the hat.', { shot: 'room', do: () => people.forEach(p => { if (p.userData.A && p !== delgado && p !== gus) p.userData.A.talk = 1; }) }],
-    ['gus', 'Come back! You’re supposed to be LUCKY!', { shot: 'gus' }],
+    [null, 'Everyone chased the hat.', { shot: 'room', do: () => chase() }],
+    ['gus', 'Come back! You’re supposed to be LUCKY!', { shot: 'door' }],
     [null, 'They found the hat at lunch, asleep in the lost and found. It was a hat again. Mostly. It still squeaked a little when Gus put it on.', { shot: 'spell' }],
     ['wren', 'That’s twice. Ten words, and something impossible happens.', { face: ['wren', { surprised: 0, happy: 0, relaxed: 0.3 }] }],
     ['wren', 'One time is an accident. Two times is a pattern.'],
@@ -253,13 +264,13 @@ async function sceneGym() {
 
 // ================================================================ 4. Thursday night, dinner, and the truth
 async function sceneKitchen() {
-  music.cue('theme', { fade: 4 });
+  music.cue('maple');
   let mom, dad, bread, cat;
   await card('Thursday Night', 'Dinner at the Ashbys’', async () => {
     enter('kitchen'); clearPeople();
-    const S = room.seats; place(wren, [S.wren[0] + 0.03, 0.58, S.wren[1], S.wren[2]], true, 0.145);
-    mom = await person(ADULT.mom, [S.mom[0], 0.49 - SIT_ADULT, S.mom[1] + 0.04], S.mom[2], true); CAST.mom = { p: mom };
-    dad = await person(ADULT.dad, [S.dad[0] - 0.04, 0.49 - SIT_ADULT, S.dad[1]], S.dad[2], true); CAST.dad = { p: dad };
+    const S = room.seats; place(wren, [S.wren[0], 0.58, S.wren[1], S.wren[2]], true, 0.145); seatOn(wren, S.wren[0], S.wren[1], 0.58, S.wren[2], { thigh: 0.06 });
+    mom = await person(ADULT.mom, [S.mom[0], 0.49 - SIT_ADULT, S.mom[1]], S.mom[2], true); CAST.mom = { p: mom }; seatOn(mom, S.mom[0], S.mom[1], 0.49, S.mom[2], { thigh: 0.08 });
+    dad = await person(ADULT.dad, [S.dad[0], 0.49 - SIT_ADULT, S.dad[1]], S.dad[2], true); CAST.dad = { p: dad }; seatOn(dad, S.dad[0], S.dad[1], 0.49, S.dad[2], { thigh: 0.08 });
     bread = makeBread(); bread.position.set(...room.spots.bread); bread.userData.S.from.copy(bread.position); bread.userData.S.ceil = room.H; room.g.add(bread); tickers.add(bread.tick); people.push(bread);
     cat = makeCat(); cat.position.set(-0.9, 0, 0.55); cat.rotation.y = 2.2; room.g.add(cat); tickers.add(cat.tick); people.push(cat); CAST.pudding = { p: cat };
     shot('open', true);
@@ -270,8 +281,8 @@ async function sceneKitchen() {
     ['dad', 'What? I’m only saying it’s a very ambitious loaf.'],
     ['wren', 'Mom. Dad. I need to tell you something, and you have to promise not to say it’s a coincidence.', { shot: 'spell' }],
     ['wren', 'Every time I spell ten words, something impossible happens. Pudding floated. Gus’s hat turned into a mouse. It rained candy in the gym. On the bleachers!'],
-    [null, 'Mom and Dad looked at each other. It was the kind of look that has a whole conversation inside it.', { shot: 'parents' }],
-    ['dad', 'Well. Let’s test it, scientist. Ten words, right here at the table, and then dessert.'],
+    [null, 'Mom and Dad looked at each other. It was the kind of look that has a whole conversation inside it.', { shot: 'parents', do: () => { mom.userData.A.look = 1.1; dad.userData.A.look = -0.75; mom.userData.A.face = { surprised: 0.35 }; dad.userData.A.face = { relaxed: 0.5 }; } }],
+    ['dad', 'Well. Let’s test it, scientist. Ten words, right here at the table, and then dessert.', { do: () => { mom.userData.A.look = 0; dad.userData.A.look = 0; mom.userData.A.face = null; dad.userData.A.face = { happy: 0.6 }; } }],
     ['mom', 'Ollie, maybe not at the table...'],
     ['dad', 'Where else would we do science?'],
   ]);
@@ -283,7 +294,7 @@ async function sceneKitchen() {
   wren.userData.A.face = { surprised: 1, happy: 0 };
   await talk([
     ['dad', 'Now THAT is what I call a rise. Get it? A rise?', { shot: 'parents' }],
-    [null, 'Mom sighed the longest sigh in the history of sighs.'],
+    [null, 'Mom sighed the longest sigh in the history of sighs.', { do: () => music.cue('theme', { fade: 3 }) }],
     ['mom', 'It’s time, isn’t it?'],
     ['dad', 'It’s time.'],
     ['mom', 'Wren, sweetheart. You’re not imagining any of it. Words listen to you. They listen to all of us Ashbys.', { face: ['wren', { surprised: 0.4, happy: 0 }] }],

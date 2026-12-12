@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=7';
+import { makeStory, V3, wait } from './story.js?v=16';
 import { buildRooms5 } from './rooms5.js?v=8';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=1';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch5';
@@ -203,8 +203,8 @@ async function sceneMorning() {
   await talk([
     ['quibble', 'GOOOOD MORNING, QUILLMOOR! Welcome to an ' + B('astounding') + ' morning of Quillball! I am your commentator, and I have had three cups of tea!', { shot: 'quibble' }],
     [null, 'Up in the teachers’ box sat Professor Nightingale, wrapped in black. She was not cheering. She was watching Wren.', { shot: 'teachers' }],
-    [null, 'Next to her, Professor Ashgrove was cheering for both teams at once, so that nobody would feel left out. He waved at Wren with both arms.'],
-    ['wexley', 'Warm up, Ashby. See those three hoops at the far end? Each good word you spell lights one up.', { shot: 'wexley' }],
+    [null, 'Next to her, Professor Ashgrove was cheering for both teams at once, so that nobody would feel left out. He waved at Wren with both arms.', { do: () => { ash.userData.A.gesture = 'wave2'; ash.userData.A.face = { happy: 1 }; } }],
+    ['wexley', 'Warm up, Ashby. See those three hoops at the far end? Each good word you spell lights one up.', { shot: 'wexley', do: () => { ash.userData.A.gesture = null; ash.userData.A.face = null; } }],
   ]);
   await practice(3, 'Light the Starlight hoops', { onCorrect: n => { lightHoop(n - 1, '#b48cff'); FX.chime(620 + n * 90); } }, 'hoops');
   await wait(1.0);

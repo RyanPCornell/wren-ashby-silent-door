@@ -4,11 +4,11 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=7';
-import { buildRooms1 } from './rooms1.js?v=5';
+import { makeStory, V3, wait, SIT_KID } from './story.js?v=16';
+import { buildRooms1 } from './rooms1.js?v=10';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=1';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch1';
@@ -48,6 +48,7 @@ const FX = {
   croak() { tone(140, 0, 0.18, 'sawtooth', 0.06, 90); tone(120, 0.22, 0.22, 'sawtooth', 0.06, 80); },
   ticket() { tone(1200, 0, 0.08, 'square', 0.03); tone(900, 0.1, 0.08, 'square', 0.03); tone(1568, 0.25, 0.4, 'triangle', 0.06); },
   poof() { hiss(0, 0.5, 0.12); tone(600, 0, 0.3, 'sine', 0.05, 1200); },
+  creak() { tone(180, 0, 0.5, 'sawtooth', 0.025, 260); tone(140, 0.25, 0.4, 'triangle', 0.03, 110); hiss(0, 0.5, 0.03, 600); },
   splash() { hiss(0, 1.4, 0.14); tone(90, 0, 0.8, 'sine', 0.12, 50); },
 };
 const save = n => { try { localStorage.setItem(KEY, JSON.stringify({ scene: n })); } catch (e) {} };
@@ -172,7 +173,12 @@ async function scenePlatform() {
     ['mom', 'Then more than that.'],
     ['bell', 'All aboard the Lantern Line! Next stop, Lake Inkwell!', { shot: 'train', do: () => { FX.whistle(); wren.userData.A.face = null; } }],
   ]);
-  walkTo(theo, 0.4, -1.3, 1.2); await walkTo(wren, -0.2, -1.3, 1.0);
+  // the first carriage's door swings open; Theo and Wren climb aboard, and it shuts behind them
+  { const DX = T.position.x + T.userData.door.x; shot([[DX - 3.4, 1.6, 1.4], [DX - 0.6, 1.1, -1.9]], false, 1.0); FX.creak();
+    await tween(0.9, k => T.userData.door.open(1 - Math.pow(1 - k, 2)));
+    const board = async (p, delay) => { await wait(delay); await walkTo(p, DX - 0.2, -0.9, 1.8); await walkTo(p, DX, -1.3, 1.0); await walkTo(p, DX, -2.4, 1.0); };   // inside the carriage, out of sight
+    await Promise.all([board(theo, 0), board(wren, 0.7)]);
+    FX.creak(); await tween(0.6, k => T.userData.door.open(1 - k)); }
   save(2);
   function hissOut() { FX.chuff(3, 0.25); TS.steam = 0.7; }
 }
@@ -215,9 +221,9 @@ async function sceneTrain() {
     ['ada', 'Which nobody says.', { shot: 'ada' }],
     ['wren', 'Which <i>I</i> say.', { shot: 'wren', face: ['wren', { happy: 0.9 }] }],
     ['theo', 'Are you two the same person?', { shot: 'theo' }],
-    [null, 'Wren and Ada looked at each other. Two kids who always finished the test first. Two kids who were always told to wait quietly. Something clicked, like a key turning in a lock.', { shot: 'friends' }],
+    [null, 'Wren and Ada looked at each other. Two kids who always finished the test first. Two kids who were always told to wait quietly. Something clicked, like a key turning in a lock.', { shot: 'friends', do: () => { S.lookAt(wren, ada); S.lookAt(ada, wren); wren.userData.A.face = { happy: 0.8 }; ada.userData.A.face = { happy: 0.7, surprised: 0.2 }; } }],
   ]);
-  wren.userData.A.face = null;
+  wren.userData.A.face = null; ada.userData.A.face = null; S.lookAt(wren, null); S.lookAt(ada, null);
   // ---- Theo's homophone trouble
   await talk([
     ['theo', 'I’m starving. Watch this, I’ve been practicing. One <b>pear</b>, please!', { shot: 'theo' }],

@@ -115,11 +115,16 @@ function bedroom() {
   const rug = mesh(g, new THREE.CircleGeometry(1.1, 48), std('#ffffff', { map: paint(256, 256, (x, w, h) => { for (let r = 128; r > 0; r -= 16) { x.fillStyle = ['#7a6ac0', '#f2c94c', '#f6efe2', '#e07a8a'][(r / 16) % 4]; x.beginPath(); x.arc(128, 128, r, 0, 7); x.fill(); } speckle(x, w, h, 0.06, 3000); }), roughness: 1 }), 0.25, 0.005, 0.2); rug.rotation.x = -Math.PI / 2; rug.castShadow = false;
   // door (Mom comes in here)
   const door = new THREE.Group(); door.position.set(-W / 2 + 0.02, 0, 1.3); door.rotation.y = Math.PI / 2; g.add(door);
-  box(door, 0.95, 2.1, 0.05, std('#f6f2ea', { roughness: 0.5 }), 0, 1.05, 0); cyl(door, 0.03, 0.03, 0.06, std('#d0b070', { metalness: 0.9, roughness: 0.3 }), 0.35, 1.0, 0.04).rotation.x = Math.PI / 2;
+  // hinged at its left edge so it swings into the room; a dim hallway shows behind it when it opens
+  const hinge = new THREE.Group(); hinge.position.set(-0.475, 0, 0.01); door.add(hinge);
+  box(hinge, 0.95, 2.1, 0.05, std('#f6f2ea', { roughness: 0.5 }), 0.475, 1.05, 0.02); cyl(hinge, 0.03, 0.03, 0.06, std('#d0b070', { metalness: 0.9, roughness: 0.3 }), 0.825, 1.0, 0.06).rotation.x = Math.PI / 2;
+  const hallway = mesh(door, new THREE.PlaneGeometry(0.95, 2.1), new THREE.MeshBasicMaterial({ color: 0x4a3a30 }), 0, 1.05, 0.004); hallway.castShadow = false;
+  for (const s of [-1, 1]) box(door, 0.06, 2.16, 0.05, std('#e8e0d0'), s * 0.505, 1.08, 0.02); box(door, 1.07, 0.06, 0.05, std('#e8e0d0'), 0, 2.13, 0.02);
+  const doorCtl = { open(k) { hinge.rotation.y = -1.5 * k; } };
   // ceiling light
   cyl(g, 0.25, 0.18, 0.1, std('#fff8e8', { emissive: 0xfff0d0, emissiveIntensity: 0.8 }), 0, H - 0.06, 0); const cl = new THREE.PointLight(0xfff0d8, 2.2, 8, 1.4); cl.position.set(0, H - 0.3, 0); g.add(cl);
   return {
-    g, H, spots: { wren: [0.25, 0, 0.15, 0], bed: [-1.25, 0.53, -1.25], door: [-W / 2 + 0.55, 0, 1.3, Math.PI / 2] },
+    g, H, door: doorCtl, spots: { wren: [0.25, 0, 0.15, 0], bed: [-1.25, 0.53, -1.25], door: [-W / 2 + 0.55, 0, 1.3, Math.PI / 2] },
     shots: { open: [[1.6, 1.55, 2.4], [-0.5, 1.0, -0.8]], spell: [[0.7, 1.25, 2.3], [-0.2, 1.05, -0.4]], cat: [[0.6, 1.1, 1.6], [-1.2, 0.8, -1.2]], ceiling: [[0.8, 0.9, 2.2], [-0.4, 2.1, -0.6]], door: [[1.2, 1.35, 1.9], [-1.4, 1.1, 0.6]] },
   };
 }

@@ -7,12 +7,12 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=7';
+import { makeStory, V3, wait } from './story.js?v=16';
 import { forest } from './rooms7.js?v=6';
-import { makeLantern } from './rooms1.js?v=5';
+import { makeLantern } from './rooms1.js?v=10';
 import { makeToad, makeInkpup, makeSnickerwing, makeGlimmerfox } from './creatures.js?v=2';
 import { makeQuill } from './hall.js';
-import { music } from './music.js?v=1';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch7';
@@ -366,8 +366,8 @@ async function sceneMemory() {
     [null, 'Comma pressed herself against Wren’s ankles and would not come out.', { shot: [[1.6, 0.8, -10.0], [comma.position.x, 0.3, comma.position.z]] }],
     ['ashgrove', 'Funny little things, glimmerfoxes. Very shy.', { shot: [[-1.5, 1.65, -8.8], [-0.2, 1.6, -6.2]], do: () => turnTo(ash, face(ash, C.x, C.z - 2.4), 0.8) }],
     ['ashgrove', 'Keeper. Now there’s a word you don’t see every day.', { shot: [[-0.8, 1.6, -7.6], [-0.1, 1.65, -6.2]] }],
-    [null, 'He looked at the cairn for a long moment. Then he smiled his warm, friendly smile, and clapped his hands.'],
-    ['ashgrove', 'Come along, then! It isn’t safe out here. Not at night.', { shot: [[-1.5, 1.65, -8.8], [-0.2, 1.6, -6.2]], do: () => turnTo(ash, face(ash, 0.4, -8.6), 0.5) }],
+    [null, 'He looked at the cairn for a long moment. Then he smiled his warm, friendly smile, and clapped his hands.', { do: () => { ash.userData.A.face = { happy: 1 }; setTimeout(() => { ash.userData.A.gesture = 'clap'; }, 1400); setTimeout(() => { ash.userData.A.gesture = null; }, 3000); } }],
+    ['ashgrove', 'Come along, then! It isn’t safe out here. Not at night.', { shot: [[-1.5, 1.65, -8.8], [-0.2, 1.6, -6.2]], do: () => { ash.userData.A.gesture = null; ash.userData.A.face = null; turnTo(ash, face(ash, 0.4, -8.6), 0.5); } }],
   ]);
   // they head back; Wren looks over her shoulder
   turnTo(ash, face(ash, -0.6, 0), 0.5); walkTo(ash, -0.6, -1.0, 1.1); walkTo(brack, 0.2, -2.0, 1.1); walkTo(theo, -0.6, -2.6, 1.1); walkTo(mibs, 0.6, -2.8, 1.1); walkTo(ada, 0.0, -3.4, 1.1);

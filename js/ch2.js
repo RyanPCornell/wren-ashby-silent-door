@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=7';
+import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=16';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=1';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch2';
@@ -515,7 +515,7 @@ async function sceneFeast() {
   ]);
   shot('valeFar', false, 0.9); await wait(1.6);
   await talk([
-    [null, 'At the head table, the Archmistress raised her <b class="bee">goblet</b>, just a little, in Wren’s direction.'],
+    [null, 'At the head table, the Archmistress raised her <b class="bee">goblet</b>, just a little, in Wren’s direction.', { do: () => { const v = CAST.vale && CAST.vale.p; if (v) { v.userData.A.gesture = 'raise'; v.userData.A.face = { happy: 0.7 }; setTimeout(() => { v.userData.A.gesture = null; }, 2600); } } }],
     [null, 'Then, very softly, so softly that Wren was sure nobody else could hear it, the Hall of Echoes whispered one word back to her. It was a word she had never said.', { shot: 'hallWide' }],
   ]);
   echo('Keeper... keeper... keeper...', 3, 30); await wait(2.4);

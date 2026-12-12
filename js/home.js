@@ -6,12 +6,12 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=7';
-import { platformRoom, compartmentRoom } from './rooms1.js?v=6';
-import { bedroomRoom } from './rooms.js?v=3';
+import { makeStory, V3, wait, SIT_KID } from './story.js?v=16';
+import { platformRoom, compartmentRoom } from './rooms1.js?v=11';
+import { bedroomRoom } from './rooms.js?v=8';
 import { makeToad, makeInkpup, makeSloth, makeSnackCart } from './creatures.js?v=2';
 import { makeCat } from './props.js?v=1';
-import { music } from './music.js?v=1';
+import { music } from './music.js?v=6';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-home';
@@ -56,6 +56,7 @@ const FX = {
   yip() { tone(900, 0, 0.12, 'triangle', 0.05, 1400); },
   tap() { for (let k = 0; k < 3; k++) { tone(1800, k * 0.22, 0.05, 'square', 0.02); hiss(k * 0.22, 0.04, 0.08, 4000); } },
   hiss() { hiss(0, 0.6, 0.1, 3000); },
+  creak() { tone(180, 0, 0.5, 'sawtooth', 0.025, 260); tone(140, 0.25, 0.4, 'triangle', 0.03, 110); hiss(0, 0.5, 0.03, 600); },
   eerie() { tone(392, 0, 2.2, 'sine', 0.04, 370); tone(587, 0.2, 2.0, 'sine', 0.03, 554); },
 };
 const save = n => { try { localStorage.setItem(KEY, JSON.stringify({ scene: n })); } catch (e) {} };
@@ -128,7 +129,7 @@ async function sceneTrain() {
     ['cordelia', 'But I might write. If I’m bored. Which I will be. Because none of you will be there.'],
     ['wren', 'I’ll write back, Cordelia. Every time.', { shot: 'wren' }],
     ['cordelia', 'Fine. Good. That is acceptable.', { shot: 'door' }],
-    [null, 'She turned to go, and then, very quickly, while nobody was supposed to be looking, she smiled.'],
+    [null, 'She turned to go, and then, very quickly, while nobody was supposed to be looking, she smiled.', { do: () => { cord.userData.A.face = { happy: 1 }; } }],
   ]);
   await walkTo(cord, room.spots.doorway[0] + 1.4, room.spots.doorway[2], 1.0); cord.visible = false;
   C.tunnel = 1;
@@ -143,29 +144,38 @@ async function sceneTrain() {
 // ================================================================ 2. Platform Midnight, the other way round
 async function scenePlatform() {
   music.cue('home');
-  let mom, dad, bell; const room = R.platform, T = room.train, TS = T.userData.S;
+  let mom, dad, bell; const room = R.platform, T = room.train, TS = T.userData.S, DOORX = -6 + T.userData.door.x;
   await card('Platform Midnight', 'Home again', async () => {
     enter('platform'); clearPeople(); S.quill.visible = true;
-    T.position.x = -6; TS.speed = 0; TS.steam = 0.7; T.userData.setLamp(1);
-    { const d = room.spots.door; place(wren, [d[0], 0, d[2], Math.PI / 2]); }
+    T.position.x = -6; TS.speed = 0; TS.steam = 0.7; T.userData.setLamp(1); T.userData.door.open(0);
+    place(wren, [DOORX, 0, -2.35, 0]);   // just inside the carriage door
     mom = await person('mom', room.spots.mom.slice(0, 3), room.spots.mom[3]); CAST.mom = { p: mom };
     dad = await person('dad', room.spots.dad.slice(0, 3), room.spots.dad[3]); CAST.dad = { p: dad };
     bell = await person('bellweather', room.spots.booth.slice(0, 3), room.spots.booth[3]); CAST.bell = { p: bell };
-    const d = room.spots.door; makeComma(V3(d[0] + 0.4, 0.05, d[2] + 0.3));
+    makeComma(V3(DOORX + 0.25, 0.05, -2.6));
     shot('steam', true);
   });
   await talk([
     [null, 'The train sighed to a stop in a great cloud of steam and spelling. And there, on the platform, exactly where she had left them, were two people.', { shot: 'steam' }],
   ]);
-  const ws = room.spots.wren; walkTo(wren, ws[0], ws[2], 1.6).then(() => turnTo(wren, 0, 0.3));
-  await wait(0.8); shot('group', false, 1.2); await wait(1.8);
+  // the carriage door swings open and Wren hops down onto the platform, then runs to them
+  shot([[DOORX - 2.4, 1.45, 0.7], [DOORX, 1.15, -1.9]], false, 1.2); await wait(0.6); FX.creak();
+  await tween(0.9, k => T.userData.door.open(1 - Math.pow(1 - k, 2)));
+  await walkTo(wren, DOORX, -1.25, 1.0);
+  const ws = room.spots.wren; shot('group', false, 0.8); await walkTo(wren, ws[0], ws[2], 2.8); await turnTo(wren, 0, 0.3);
   const MOMS = [[-0.7, 1.55, 1.4], [-2.0, 1.38, 1.6]], DADS = [[-1.0, 1.55, 0.8], [-0.1, 1.38, 1.9]];
   const toWren = (p, k = 0.25) => turnTo(p, Math.atan2(ws[0] - p.position.x, ws[2] - p.position.z), k);
   toWren(mom); toWren(dad);
+  // the hug: both parents step in, arms out, and Wren hugs back; on Dad's next line they step back to look at her
+  const home0 = { mom: mom.position.clone(), dad: dad.position.clone() };
+  const hug = async () => { wren.userData.A.gesture = 'hug'; wren.userData.A.face = { happy: 1 };
+    for (const [p, x, z] of [[mom, ws[0] - 0.34, ws[2] + 0.3], [dad, ws[0] + 0.3, ws[2] + 0.32]]) { p.userData.A.gesture = 'hug'; p.userData.A.face = { happy: 1 }; walkTo(p, x, z, 1.4).then(() => toWren(p, 0.2)); } };
+  const release = () => { for (const p of [wren, mom, dad]) { p.userData.A.gesture = null; }
+    for (const [p, h] of [[mom, home0.mom], [dad, home0.dad]]) walkTo(p, h.x, h.z, 1.0).then(() => toWren(p, 0.3)); };
   await talk([
     ['mom', 'WREN!', { shot: 'group' }],
-    [null, 'Wren ran the last few steps, and Mom and Dad caught her in the biggest, squashiest hug in the history of hugs.'],
-    ['dad', 'Let me look at you. You’re taller. Are you taller? Mom, is she taller?', { shot: DADS }],
+    [null, 'Wren ran the last few steps, and Mom and Dad caught her in the biggest, squashiest hug in the history of hugs.', { do: () => hug() }],
+    ['dad', 'Let me look at you. You’re taller. Are you taller? Mom, is she taller?', { shot: DADS, do: () => release() }],
     ['mom', 'It’s been one school year, love. She’s the same height.', { shot: MOMS }],
     ['dad', 'She looks taller. Wiser, too. And who is THIS?', { shot: DADS }],
     [null, 'Comma had poked her small black nose out from behind Wren’s boots.', { shot: [[-0.2, 0.75, 1.75], [-0.6, 0.2, 0.56]], do: () => FX.yip() }],
@@ -179,7 +189,8 @@ async function scenePlatform() {
     ['dad', 'Liar.', { shot: DADS, face: ['dad', { happy: 1 }] }],
     ['bell', 'All aboard for nowhere-at-all! Last train of the year! Mind the ticklish step, folks!', { shot: 'booth', do: () => { wren.userData.A.face = null; CAST.dad.p.userData.A.face = null; } }],
   ]);
-  // the train pulls away
+  // the carriage door shuts, and the train pulls away
+  FX.creak(); await tween(0.6, k => T.userData.door.open(1 - k));
   turnTo(wren, Math.PI, 0.4); FX.whistle(); TS.steam = 1; shot('train', false, 0.9); FX.chuff(12, 0.4);
   await tween(6, (k, raw) => { const e = raw * raw; T.position.x = -6 - e * 80; TS.speed = 14 * raw; });
   await talk([
@@ -200,7 +211,7 @@ function crossedLetter() {
 }
 async function sceneMorning() {
   let cat; const room = R.bedroom;
-  music.cue('theme', { fade: 3 });
+  music.cue('maple', { fade: 3 });
   await card('Maple Street', 'The next morning', async () => {
     enter('bedroom'); clearPeople(); S.quill.visible = true;
     place(wren, [0.1, 0, -1.5, Math.PI - 0.25]);
@@ -219,7 +230,7 @@ async function sceneMorning() {
   const L = crossedLetter(); L.position.set(0.7, 1.7, -2.3); addThing(L);
   shot('sill', false, 1.2);
   await tween(3.2, (k, raw) => { L.material.opacity = Math.min(1, raw * 3); L.position.set(0.7 + Math.sin(raw * 9) * 0.08 * (1 - raw), 1.7 - raw * 0.7, -2.3); L.rotation.z = Math.sin(raw * 7) * 0.5 * (1 - raw) + raw * 0.12; L.rotation.x = -0.2 * raw; });
-  FX.eerie(); cat.userData.S.mode = 'idle'; FX.hiss();
+  FX.eerie(); cat.userData.S.mode = 'idle'; FX.hiss(); music.cue('mystery', { fade: 2 });
   await talk([
     [null, 'Something small and dark drifted down past the glass and landed, very softly, on the windowsill.', { shot: 'sill' }],
     [null, 'It was a single letter M, with a long red line through it.'],

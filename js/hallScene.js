@@ -8,8 +8,8 @@ import { INKS } from './tex.js';
 import { makeFX, makeSpellUI } from './spell.js?v=5';
 import { WORDS } from './block.js';
 const SEAT_OUT = 1.02, SEAT_Y = 0.36;
-import { makeVRMPerson } from './vrm.js?v=6';
-import { music } from './music.js?v=1';
+import { makeVRMPerson } from './vrm.js?v=15';
+import { music } from './music.js?v=6';
 music.cue('hall');
 
 const E = makeEngine(document.getElementById('c'));

@@ -2,8 +2,9 @@
 // the per-scene cast, tweens and walking, scene cards, and spelling challenges with real spell effects.
 // The Prologue has its own older copy of most of this (prologue.js); new chapters should use this file.
 import * as THREE from 'three';
-import { meet } from './cast.js?v=1';
-import { makeVRMPerson } from './vrm.js?v=6';
+import { moodOf } from './seat.js?v=7';
+import { meet } from './cast.js?v=10';
+import { makeVRMPerson } from './vrm.js?v=15';
 import { makeFX, makeSpellUI } from './spell.js?v=5';
 import { makeQuill } from './hall.js';
 import { WORDS } from './block.js';
@@ -80,13 +81,13 @@ export async function makeStory(E, rooms, names, opts = {}) {
       const [nm, col] = who ? (names[who] || [who, '#fff']) : ['', ''];
       $('talk').classList.remove('hide'); document.body.classList.add('talking');
       $('who').textContent = nm; $('who').style.color = col; $('talk').classList.toggle('narr', !who);
-      const sp = who && CAST[who] && CAST[who].p && CAST[who].p.userData.A ? CAST[who].p : null; if (sp) { sp.userData.A.talk = 1; sp.userData.A.speak = Math.min(4, text.length * 0.045); }
+      const sp = who && CAST[who] && CAST[who].p && CAST[who].p.userData.A ? CAST[who].p : null; if (sp) { sp.userData.A.talk = 1; sp.userData.A.speak = Math.min(4, text.length * 0.045); sp.userData.A.mood = moodOf(text); }
       const parts = text.match(/<[^>]+>|[^<]/g) || []; let i = 0, acc = 0; const out = $('line');
       const draw = () => { out.innerHTML = parts.slice(0, i).join(''); };
       typing = { finish() { i = parts.length; draw(); typing = null; tweens.delete(fn); } };
       const fn = dt => { acc += dt * 55; while (acc > 1 && i < parts.length) { i++; acc--; } draw(); if (i >= parts.length) { typing = null; tweens.delete(fn); } };
       tweens.add(fn); out.innerHTML = '';
-      talkDone = () => { if (sp) sp.userData.A.talk = 0; res(); };
+      talkDone = () => { if (sp) { sp.userData.A.talk = 0; sp.userData.A.mood = null; } res(); };
     });
   }
   // talk([[who, text, { shot, cut, face: [who, {...}], do() }], ...])
@@ -131,7 +132,12 @@ export async function makeStory(E, rooms, names, opts = {}) {
   });
   E.scene.add(E.camera);
 
-  return { E, wren, quill, fx, ui, CAST, people, tickers, tweens, cam, hooks, extra,
+  // turn someone's head toward a point or another person (no body turn); lookAt(p, null) looks ahead again
+  function lookAt(p, t) { if (!p || !p.userData.A) return; if (!t) { p.userData.A.look = 0; return; }
+    const w = t.isObject3D ? t.getWorldPosition(new THREE.Vector3()) : t, me = p.getWorldPosition(new THREE.Vector3()), r = new THREE.Quaternion(); p.getWorldQuaternion(r);
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(r); let a = Math.atan2(w.x - me.x, w.z - me.z) - Math.atan2(fwd.x, fwd.z); a = Math.atan2(Math.sin(a), Math.cos(a));
+    p.userData.A.look = Math.max(-1.6, Math.min(1.6, a / 0.9)); }
+  return { E, wren, quill, fx, ui, CAST, people, tickers, tweens, cam, hooks, extra, lookAt,
     tween, walkTo, turnTo, shot, person, addThing, clearPeople, talk, card, enter, place, castSpell, practice, ask,
     get room() { return room; } };
 }

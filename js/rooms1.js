@@ -3,7 +3,7 @@
 // Each room is a Group with lights, named spots, camera shots and (where something moves) a tick(dt, t).
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=2';
+import { KIT } from './rooms.js?v=7';
 const { std, mesh, box, cyl, paint, sign, shell, windowOn, wallpaper, books, lamp, chair, lights, speckle } = KIT;
 const rnd = TX.rng(4242), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));
@@ -163,6 +163,17 @@ function makeTrain() {
     for (const x of [-3.8, -3.0, 3.0, 3.8]) for (const z of [-1.0, 1.0]) wheel(cx + x, 0.42, z);
     box(body, 0.6, 0.2, 0.6, dark, cx - 5.4, 1.2, 0);   // coupling
   }
+  // ---- a real door on the first carriage (platform side), hinged at its front edge so it swings out onto the platform
+  const DX = 12.2, dHinge = new THREE.Group(); dHinge.position.set(DX - 0.45, 0, 1.335); body.add(dHinge);
+  const dPanel = std('#4a2244', { roughness: 0.4, metalness: 0.3 });
+  box(dHinge, 0.9, 1.95, 0.05, dPanel, 0.45, 1.98, 0);
+  const dWin = mesh(dHinge, new THREE.PlaneGeometry(0.5, 0.55), std('#ffffff', { color: 0xffd890, emissive: 0xffb860, emissiveIntensity: 0.7, roughness: 0.3 }), 0.45, 2.45, 0.03); dWin.castShadow = false;
+  mesh(dHinge, new THREE.SphereGeometry(0.035, 10, 8), b, 0.8, 1.95, 0.05);
+  for (const s of [-1, 1]) box(body, 0.06, 2.05, 0.06, b, DX + s * 0.48, 1.98, 1.33);  // brass frame
+  // the warm vestibule you see when it opens, and a little brass step
+  const vest = mesh(body, new THREE.PlaneGeometry(0.9, 1.95), new THREE.MeshBasicMaterial({ color: 0x5a3020 }), DX, 1.98, 1.312); vest.castShadow = false;
+  box(body, 0.95, 0.06, 0.3, b, DX, 1.0, 1.45);
+  T.userData.door = { x: DX, open(k) { dHinge.rotation.y = -1.75 * k; } };
   // ---- word steam: puffs and glowing letters rise from the stack
   const pt = puffTex(), puffs = [], lets = [], WORDSMOKE = 'lanternmidnightquillmoorwordsspelledsteamstarlightinkwell';
   for (let k = 0; k < 26; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: pt, color: 0xdcd8e8, transparent: true, depthWrite: false, opacity: 0 })); s.userData.t = k / 26 * 3; body.add(s); puffs.push(s); }

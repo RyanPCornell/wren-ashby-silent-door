@@ -252,8 +252,87 @@ def chime_wind(dur, vel=0.4, base=1568):
     return out
 
 
+# ------------------------------------------------------------------ modern kit (for the Maple Street / home cue)
+def epiano(f, dur, vel=0.6):
+    """Electric piano: a soft FM bell with a little tine at the start and a slow tremolo."""
+    n = int((dur + 1.2) * SR); t = np.arange(n) / SR
+    idx = 1.6 * np.exp(-t * 3.0) + 0.25
+    out = np.sin(2 * np.pi * f * t + idx * np.sin(2 * np.pi * f * t))
+    out += 0.18 * np.sin(2 * np.pi * 7 * f * t) * np.exp(-t * 28)          # tine
+    e = np.exp(-t * (1.2 + f / 900)); rel = t >= dur; e[rel] *= np.exp(-(t[rel] - dur) * 9)
+    trem = 1 + 0.12 * np.sin(2 * np.pi * 4.6 * t)
+    a = int(0.004 * SR); out[:a] *= np.linspace(0, 1, a)
+    return out * e * trem * vel * 0.55
+
+
+def pluck(f, dur, vel=0.6):
+    """Nylon-ish guitar pluck (Karplus-Strong)."""
+    n = int(min(2.5, dur + 0.8) * SR); p = max(2, int(SR / f))
+    buf = lowpass(noise(p), min(9000, f * 9)); out = np.zeros(n)
+    for i in range(n):
+        out[i] = buf[i % p]
+        buf[i % p] = 0.5 * (buf[i % p] + buf[(i + 1) % p]) * 0.996
+    rel = int(dur * SR)
+    if rel < n: out[rel:] *= np.exp(-np.arange(n - rel) / (0.05 * SR))
+    return lowpass(out, 6000) * vel * 0.9
+
+
+def bass(f, dur, vel=0.7):
+    """Round synth bass: a filtered saw with a short pluck and a sine underneath."""
+    n = int((dur + 0.2) * SR); t = np.arange(n) / SR
+    saw = 2 * ((f * t) % 1.0) - 1
+    x = lowpass(saw, 380 + 900 * np.exp(-6 * 0.0)) * 0.5 + np.sin(2 * np.pi * f * t) * 0.8
+    e = env(n, 0.006, 0.08, int(dur * SR)) * (0.75 + 0.25 * np.exp(-t * 6))
+    return x * e * vel * 0.8
+
+
+def lead(f, dur, vel=0.5, attack=0.02, release=0.2):
+    """A soft, rounded synth lead (filtered square + sine), with a touch of vibrato."""
+    n = int((dur + release + 0.05) * SR); t = np.arange(n) / SR
+    fr = f * vibrato(n, 5.5, 8, 0.25)
+    ph = np.cumsum(fr / SR) % 1.0
+    sq = np.where(ph < 0.5, 1.0, -1.0)
+    x = lowpass(sq, min(3200, f * 4)) * 0.35 + np.sin(2 * np.pi * ph) * 0.7
+    return x * env(n, attack, release, int(dur * SR)) * vel * 0.6
+
+
+def kick(f, dur, vel=0.9):
+    n = int(0.35 * SR); t = np.arange(n) / SR
+    fr = 48 + 110 * np.exp(-t * 32); ph = np.cumsum(fr / SR)
+    x = np.sin(2 * np.pi * ph) * np.exp(-t * 9) + lowpass(noise(n), 3000) * np.exp(-t * 120) * 0.15
+    return x * vel
+
+
+def snare(f, dur, vel=0.7):
+    n = int(0.3 * SR); t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 25) * 0.5
+    sn = highpass(lowpass(noise(n), 7500), 1200) * np.exp(-t * 16) * 0.55
+    return (body + sn) * vel
+
+
+def clap(f, dur, vel=0.6):
+    n = int(0.3 * SR); t = np.arange(n) / SR
+    e = np.zeros(n)
+    for d in (0.0, 0.011, 0.022): e += (t >= d) * np.exp(-np.clip(t - d, 0, None) * 140)
+    e += (t >= 0.03) * np.exp(-np.clip(t - 0.03, 0, None) * 14) * 0.6
+    return lowpass(highpass(noise(n), 900), 6000) * e * vel * 0.55
+
+
+def hat(f, dur, vel=0.4):
+    n = int((0.05 if dur < 0.3 else 0.22) * SR); t = np.arange(n) / SR
+    k = 70 if dur < 0.3 else 16
+    return highpass(noise(n), 7000) * np.exp(-t * k) * vel * 0.5
+
+
+def shaker(f, dur, vel=0.3):
+    n = int(0.09 * SR); t = np.arange(n) / SR
+    e = np.minimum(t / 0.02, 1) * np.exp(-t * 40)
+    return highpass(noise(n), 5000) * e * vel * 0.45
+
+
 INSTR = dict(strings=strings, cello=cello, pizz=pizz, harp=harp, celesta=celesta, glock=glock, horn=horn, trumpet=trumpet,
-             flute=flute, clarinet=clarinet, choir=choir, timpani=timpani)
+             flute=flute, clarinet=clarinet, choir=choir, timpani=timpani,
+             epiano=epiano, pluck=pluck, bass=bass, lead=lead, kick=kick, snare=snare, clap=clap, hat=hat, shaker=shaker)
 
 
 # ------------------------------------------------------------------ a score: notes placed in bars and beats
