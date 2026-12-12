@@ -1,11 +1,11 @@
 // The Home / Chapters / Settings buttons, on every page (main.js loads this before the page itself).
-//   Home      back to the book's front page (asks first in the middle of a scene; progress is saved scene by scene)
+//   Home      back to the cover (asks first in the middle of a scene; progress is saved scene by scene)
 //   Chapters  every part of the book, with a tick when it has been finished
 //   Settings  music, sound effects, word voice, peek time, word level, text size, start this part over, reset everything
 // Settings live in localStorage: wren1-music, wren1-musicvol, wren1-sfx, wren1-voice, wren1-peek, wren1-level, wren1-text.
 // Other modules read them through window.__SET, so this file has no imports.
 const PARTS = [   // hash, label, title, save key, number of scenes
-  ['', 'Prologue', 'The Ten-Word Trouble', 'wren1-progress', 4],
+  ['#prologue', 'Prologue', 'The Ten-Word Trouble', 'wren1-progress', 4],
   ['#ch1', 'Chapter 1', 'The Lantern Line', 'wren1-ch1', 4], ['#ch2', 'Chapter 2', 'The Inking', 'wren1-ch2', 3],
   ['#ch3', 'Chapter 3', 'First Classes', 'wren1-ch3', 5], ['#ch4', 'Chapter 4', 'The Night of Lanterns', 'wren1-ch4', 5],
   ['#ch5', 'Chapter 5', 'Quillball', 'wren1-ch5', 3], ['#ch6', 'Chapter 6', 'Missing Words', 'wren1-ch6', 3],
@@ -13,10 +13,11 @@ const PARTS = [   // hash, label, title, save key, number of scenes
   ['#ending', 'The Ending', 'The Inks Cup', 'wren1-end', 2], ['#home', 'The Ending', 'The Lantern Line Home', 'wren1-home', 3],
   ['#hall', 'Explore', 'The Hall of Echoes', null, 0],
 ];
+const COVER = ['', 'Cover', 'Wren Ashby and the Silent Door', null, 0];   // the front page is not a part, so it isn't in the Chapters list
 const $ = id => document.getElementById(id);
 const get = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-const here = PARTS.find(p => p[0] === location.hash) || PARTS[0];
+const here = PARTS.find(p => p[0] === location.hash) || COVER;
 const sceneOf = p => { if (!p[3]) return 0; try { return JSON.parse(get(p[3], '{}')).scene || 0; } catch (e) { return 0; } };
 
 // ---------------------------------------------------------------- settings other modules read
@@ -86,7 +87,7 @@ function leave(hash, where) {
     <div class="row"><button class="pill" id="mNo">Keep playing</button><button class="btn" id="mYes">${where}</button></div>`);
   $('mNo').onclick = close; $('mYes').onclick = () => go(hash);
 }
-$('mHome').onclick = () => leave('', 'Go to the front page');
+$('mHome').onclick = () => leave('', 'Go to the cover');
 $('mChap').onclick = () => {
   open(head('Chapters') + PARTS.map((p, i) => { const n = sceneOf(p), note = p === here ? 'You are here' : !p[3] ? '' : n >= p[4] ? '✓ Finished' : n > 0 ? 'Started' : '';
     return `<button class="pill part ${p === here ? 'on' : ''}" data-part="${i}"><span>${p[1]}</span><i>${p[2]}</i><em>${note}</em></button>`; }).join(''));
@@ -120,18 +121,23 @@ $('mSet').onclick = () => {
 const KEEP = ['wren1-music', 'wren1-musicvol', 'wren1-sfx', 'wren1-voice', 'wren1-peek', 'wren1-level', 'wren1-text'];
 function askReset() {
   let n = 0; try { n = Object.keys(JSON.parse(get('wren1-spelled', '{}'))).length; } catch (e) {}
-  open(`${head('Reset the whole book?')}<p>This erases ${n ? `all <b>${n}</b> word${n === 1 ? '' : 's'} in the Word Tracker` : 'the Word Tracker'} and the progress in every chapter, and starts again from the Prologue. It can’t be undone. Ask a grown-up if you’re not sure!</p>
+  open(`${head('Reset the whole book?')}<p>This erases ${n ? `all <b>${n}</b> word${n === 1 ? '' : 's'} in the Word Tracker` : 'the Word Tracker'} and the progress in every chapter, and starts again from the very beginning. It can’t be undone. Ask a grown-up if you’re not sure!</p>
     <div class="row"><button class="btn" id="mNo">Keep everything</button><button class="pill warn" id="mYes">Erase and start over</button></div>`);
   $('mNo').onclick = close;
   $('mYes').onclick = () => { try { Object.keys(localStorage).filter(k => k.startsWith('wren1-') && !KEEP.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.href = location.pathname + '?again=' + Date.now(); };
 }
 
 // ---------------------------------------------------------------- pick up where you left off
-// main.js calls ready() once the page has drawn its title. Starting a chapter remembers it; the front page offers it back.
-export function ready() {
+// Starting a part remembers it. The cover asks resume() what its big button should say and where it should go.
+export function ready() {   // main.js calls this once the page has drawn its title
   if (here[3]) $('title').addEventListener('click', e => { if (e.target.closest('#start, #restart')) put('wren1-last', here[0]); }, true);
-  const last = PARTS.find(p => p[3] && p[0] === get('wren1-last', '')), btns = $('title').querySelector('.btns');
-  if (here === PARTS[0] && last && last !== here && btns) {
-    const a = document.createElement('button'); a.className = 'btn ghost'; a.textContent = last[1] === 'The Ending' ? 'Back to the Ending' : `Back to ${last[1]}`; a.onclick = () => go(last[0]); btns.append(a);
-  }
 }
+function resume() {
+  const story = PARTS.filter(p => p[3]), name = p => p[1] === 'Prologue' ? 'the Prologue' : p[1] === 'The Ending' ? 'the Ending' : p[1];
+  const last = story.find(p => p[0] === get('wren1-last', '')) || [...story].reverse().find(p => sceneOf(p) > 0);
+  if (!last) return { fresh: true, hash: '#prologue', label: 'Open the Book' };
+  if (sceneOf(last) < last[4]) return { hash: last[0], label: 'Continue ' + name(last) };
+  const next = story[story.indexOf(last) + 1];   // that part is finished: on to the next one
+  return next ? { hash: next[0], label: (next[1] === last[1] ? 'Continue ' : 'Begin ') + name(next) } : { hash: '#prologue', label: 'Read It Again' };
+}
+window.__menu = { resume, go };

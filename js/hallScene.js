@@ -1,16 +1,16 @@
 // The Hall of Echoes preview (index.html#hall): Wren and her friends at the Inking feast, with spelling magic.
-import { seatOn } from './seat.js?v=21';
+import { seatOn } from './seat.js?v=22';
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall } from './hall.js';
 import { makeQuill } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
 import { INKS } from './tex.js';
-import { makeFX, makeSpellUI } from './spell.js?v=19';
+import { makeFX, makeSpellUI } from './spell.js?v=20';
 import { WORDS } from './block.js';
 const SEAT_OUT = 1.02, SEAT_Y = 0.36;
-import { makeVRMPerson } from './vrm.js?v=29';
-import { music } from './music.js?v=20';
+import { makeVRMPerson } from './vrm.js?v=30';
+import { music } from './music.js?v=21';
 music.cue('hall');
 
 const E = makeEngine(document.getElementById('c'));

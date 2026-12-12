@@ -3,7 +3,7 @@
 // Each room is a Group with lights, named spots, camera shots and (where something moves) a tick(dt, t).
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=21';
+import { KIT } from './rooms.js?v=22';
 const { std, mesh, box, cyl, paint, sign, shell, windowOn, wallpaper, books, lamp, chair, lights, speckle } = KIT;
 const rnd = TX.rng(4242), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));

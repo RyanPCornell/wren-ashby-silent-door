@@ -4,8 +4,8 @@
 // camera shots and a tick(dt, t). Props that the story moves are exported makers or returned handles.
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=21';
-import { makeCastle } from './rooms1.js?v=24';
+import { KIT } from './rooms.js?v=22';
+import { makeCastle } from './rooms1.js?v=25';
 const { std, mesh, box, cyl, paint, sign } = KIT;
 const rnd = TX.rng(4444), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));

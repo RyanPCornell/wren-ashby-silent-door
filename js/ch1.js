@@ -4,13 +4,13 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { seatOn } from './seat.js?v=21';
-import { holdBook, makeBackpack } from './trainprops.js?v=8';
-import { makeStory, V3, wait } from './story.js?v=30';
-import { buildRooms1 } from './rooms1.js?v=24';
+import { seatOn } from './seat.js?v=22';
+import { holdBook, makeBackpack } from './trainprops.js?v=9';
+import { makeStory, V3, wait } from './story.js?v=31';
+import { buildRooms1 } from './rooms1.js?v=25';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale, makeStagBeetle } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=20';
+import { music } from './music.js?v=21';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch1';
@@ -23,7 +23,7 @@ $('title').querySelector('.card').innerHTML = `
   <p class="pro">Chapter 1: <i>The Lantern Line</i></p>
   <p>At midnight, the old town library opens a door that wasn't there. Beyond it, a steam train that runs on spelled words is waiting to carry Wren to Quillmoor.</p>
   <div class="btns"><button class="btn" id="start" disabled>Loading...</button><button class="btn ghost hide" id="restart">Start over</button></div>
-  <a class="hallLink" href="./">Back to the Prologue</a> · <a class="hallLink" href="#ch2">Chapter 2: The Inking</a>`;
+  <a class="hallLink" href="#prologue">Back to the Prologue</a> · <a class="hallLink" href="#ch2">Chapter 2: The Inking</a>`;
 $('hud').classList.add('hide');
 
 const E = makeEngine($('c'));

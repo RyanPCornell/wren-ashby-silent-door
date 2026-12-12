@@ -3,14 +3,14 @@
 // someone hexes her quill. Nightingale was staring and muttering, Cordelia was flying very close, and kind
 // Professor Ashgrove had his eyes shut, "worrying". That night, a letter goes missing from the common-room door.
 // Bee words in the dialogue are wrapped in <b class="bee"> so they show in their own colour.
-import { seatOn } from './seat.js?v=21';
+import { seatOn } from './seat.js?v=22';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=30';
+import { makeStory, V3, wait } from './story.js?v=31';
 import { buildRooms5 } from './rooms5.js?v=10';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=20';
+import { music } from './music.js?v=21';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch5';

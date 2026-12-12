@@ -3,15 +3,15 @@
 // Glasshouse (a whisperbloom that learns her name), a disastrous first Quillcraft flight that ends in a
 // haystack, Beastlore with the inkpups (one of them chooses Wren), and an evening exploring the Grand
 // Staircase on foot: people to talk to, three side quests, and a door on the third floor with no handle.
-import { seatOn } from './seat.js?v=21';
+import { seatOn } from './seat.js?v=22';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=30';
+import { makeStory, V3, wait } from './story.js?v=31';
 import { buildRooms3, makeKnight } from './rooms3.js?v=13';
 import { makeToad, makeInkpup, makeSnickerwing } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=20';
+import { music } from './music.js?v=21';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch3';
