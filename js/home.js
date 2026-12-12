@@ -6,14 +6,14 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { seatOn } from './seat.js?v=18';
-import { holdBook, makeBackpack } from './trainprops.js?v=5';
-import { makeStory, V3, wait } from './story.js?v=27';
-import { platformRoom, compartmentRoom } from './rooms1.js?v=22';
-import { bedroomRoom } from './rooms.js?v=19';
+import { seatOn } from './seat.js?v=21';
+import { holdBook, makeBackpack } from './trainprops.js?v=8';
+import { makeStory, V3, wait } from './story.js?v=30';
+import { platformRoom, compartmentRoom } from './rooms1.js?v=25';
+import { bedroomRoom } from './rooms.js?v=22';
 import { makeToad, makeInkpup, makeSloth, makeSnackCart } from './creatures.js?v=2';
 import { makeCat } from './props.js?v=1';
-import { music } from './music.js?v=17';
+import { music } from './music.js?v=20';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-home';

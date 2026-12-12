@@ -3,7 +3,7 @@
 // Each room is a Group with lights, named spots, camera shots and (where something moves) a tick(dt, t).
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=18';
+import { KIT } from './rooms.js?v=21';
 const { std, mesh, box, cyl, paint, sign, shell, windowOn, wallpaper, books, lamp, chair, lights, speckle } = KIT;
 const rnd = TX.rng(4242), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));
@@ -322,11 +322,16 @@ function compartment() {
 }
 
 // ============================================================== 4. Lake Inkwell, by lantern-boat
+const DECK = -0.2;   // the boat's floor, a little below the waterline
 function makeBoat(col = '#ffcf7a', lit = 0.6) {
   const g = new THREE.Group(), hullW = std('#ffffff', TX.wood({ color: '#6a4426', planks: 5, seed: 71 }));
   const hull = mesh(g, new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(0xffffff, { map: hullW.map, normalMap: hullW.normalMap, side: THREE.DoubleSide, roughness: 0.7 }), 0, 0.22, 0); hull.scale.set(0.85, 0.55, 2.1);
   const rim = mesh(g, new THREE.TorusGeometry(1, 0.05, 8, 40), std('#3a2414'), 0, 0.22, 0); rim.rotation.x = Math.PI / 2; rim.scale.set(0.85, 2.1, 1);
   for (const z of [-0.75, 0.25, 1.15]) box(g, 1.5 - Math.abs(z) * 0.3, 0.05, 0.3, std('#7a5232'), 0, 0.05, z);
+  // dark water just under the keel, so the hole lake() cuts for the hull never shows sky at its edge
+  const under = mesh(g, new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ color: 0x070c18 }), 0, -0.36, 0); under.rotation.x = -Math.PI / 2; under.scale.set(1.15, 2.5, 1); under.castShadow = under.receiveShadow = false;
+  // a dry plank floor for everyone's feet
+  const deck = mesh(g, new THREE.CircleGeometry(1, 40), std('#ffffff', TX.wood({ color: '#7a5232', planks: 6, seed: 73 })), 0, DECK, 0); deck.rotation.x = -Math.PI / 2; deck.scale.set(0.56, 1.38, 1); deck.castShadow = false;
   const prow = mesh(g, new THREE.ConeGeometry(0.08, 0.6, 8), std('#3a2414'), 0, 0.45, -2.05); prow.rotation.x = -0.5;
   cyl(g, 0.025, 0.03, 1.5, std('#3a2414'), 0, 0.95, -1.75, 8); box(g, 0.35, 0.03, 0.03, std('#3a2414'), 0, 1.68, -1.75).rotation.y = Math.PI / 2;
   const ln = makeLantern(col, true, 6, 12); ln.position.set(0, 1.35, -1.98); g.add(ln); ln.userData.set(lit);
@@ -372,6 +377,13 @@ function lake() {
   nT.colorSpace = THREE.NoColorSpace;
   const waterM = new THREE.MeshStandardMaterial({ color: 0x0c1830, roughness: 0.3, metalness: 0.5, normalMap: nT, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.06 });   // the indoor studio environment would mirror as blobs on the lake
   const water = mesh(g, new THREE.PlaneGeometry(400, 400), waterM, 0, 0, 0); water.rotation.x = -Math.PI / 2; water.castShadow = false;
+  // The lake is one flat plane, so it would show through inside every hull as if the boats were flooding.
+  // Cut each boat's waterline oval out of it. holes = (x, z, cos, sin) per boat, refreshed every frame.
+  const holes = Array.from({ length: 7 }, () => new THREE.Vector4(0, 999, 1, 0));
+  waterM.onBeforeCompile = sh => { sh.uniforms.holes = { value: holes };
+    sh.vertexShader = 'varying vec3 vLakeP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLakeP = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vLakeP;\nuniform vec4 holes[7];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+  for (int i = 0; i < 7; i++) { vec2 d = vLakeP.xz - holes[i].xy; d = vec2(d.x * holes[i].z - d.y * holes[i].w, d.x * holes[i].w + d.y * holes[i].z) / vec2(0.83, 2.05); if (dot(d, d) < 1.0) discard; }`); };
   const glintT = paint(64, 512, (x, w, h) => { for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(255,250,225,${rnd() * 0.6})`; const y = rnd() * h; x.fillRect(w / 2 + (rnd() - 0.5) * w * (0.3 + y / h * 0.7), y, 3 + rnd() * 6, 1.5); } });
   const glint = mesh(g, new THREE.PlaneGeometry(16, 150), new THREE.MeshBasicMaterial({ map: glintT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6 }), -14, 0.02, -75); glint.rotation.x = -Math.PI / 2; glint.rotation.z = -0.26; glint.castShadow = false; glint.visible = false;   // read as a hard line from boat height
   g.add(new THREE.HemisphereLight(0x5a6aa8, 0x0a0a14, 0.55));
@@ -391,12 +403,13 @@ function lake() {
     tick: (dt, t) => {
       nT.offset.y -= dt * 0.012 * (1 + L.glide); nT.offset.x += dt * 0.004; glintT.offset.y -= dt * 0.03;
       boat.tick(dt, t); others.forEach(b => { b.tick(dt, t); b.position.z += dt * L.glide * 0.15; });
+      [boat, ...others].forEach((b, i) => holes[i].set(b.position.x, b.position.z, Math.cos(b.rotation.y), Math.sin(b.rotation.y)));
       mist.forEach(s => { s.position.x += s.userData.v * dt; if (s.position.x > 30) s.position.x = -30; s.material.opacity = 0.35 * L.fog; });
       castle.position.z = Math.min(-55, castle.position.z + dt * L.glide * 0.9);
       { const f = g.parent && g.parent.fog, d = castle.position.length() + 4;
         const k = f && f.density ? Math.exp(-((f.density * d) ** 2)) : 1; for (const m of castle.userData.wins) m.opacity = k; castle.userData.glow.intensity = 60 * k; }
     },
-    spots: { wren: [-0.3, 0.05, -0.75, Math.PI], ada: [0.3, 0.05, -0.75, Math.PI], theo: [-0.3, 0.05, 0.25, Math.PI], mibs: [0.3, 0.05, 0.25, Math.PI], stand: [0, 0.0, -1.2, Math.PI] },
+    spots: { wren: [-0.3, 0.05, -0.75, Math.PI], ada: [0.3, 0.05, -0.75, Math.PI], theo: [-0.3, 0.05, 0.25, Math.PI], mibs: [0.3, 0.05, 0.25, Math.PI], stand: [0, DECK, -1.15, Math.PI] },
     shots: { open: [[4.2, 2.4, 4.5], [0, 0.8, -1.5]], faces: [[1.25, 1.25, -2.5], [-0.15, 0.62, -0.3]], wren: [[0.15, 1.15, -2.2], [-0.3, 0.95, -0.75]], castle: [[0.8, 1.6, 2.4], [0, 8, -60]], lantern: [[0.9, 1.5, -0.2], [0, 1.35, -1.98]], spell: [[1.2, 1.6, 1.3], [0, 1.4, -3.5]], whale: [[2.6, 1.6, 1.6], [5, 0.8, -4]], wide: [[9, 5, 8], [0, 2, -25]] },
   };
 }

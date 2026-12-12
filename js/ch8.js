@@ -8,11 +8,11 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=27';
+import { makeStory, V3, wait } from './story.js?v=30';
 import { stairhall } from './rooms3.js?v=14';
 import { vault } from './rooms8.js?v=8';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=17';
+import { music } from './music.js?v=20';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch8';

@@ -2,7 +2,7 @@
 // meet(id, opts) loads one and applies its look: Ink colors for students, a violet robe for the
 // Archmistress, a see-through glow for Professor Thimble, a bigger Hilda Brack.
 import * as THREE from 'three';
-import { makeVRMPerson } from './vrm.js?v=26';
+import { makeVRMPerson } from './vrm.js?v=29';
 
 const V = 'v=1';
 export const INK = { ember: '#b8322a', tide: '#1f8a86', starlight: '#6a4ab0', moss: '#3d7a34' };

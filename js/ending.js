@@ -4,15 +4,15 @@
 // of black ink and hands her a letter Grandma Rosalind left for the next Keeper.
 // Part two (the train home) is home.js, on its own page so the iPad only ever holds one set of rooms.
 // Bee words in the dialogue are wrapped in <b class="bee"> so they show in their own colour.
-import { seatOn } from './seat.js?v=18';
+import { seatOn } from './seat.js?v=21';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_ADULT } from './story.js?v=27';
+import { makeStory, V3, wait, SIT_ADULT } from './story.js?v=30';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=17';
+import { music } from './music.js?v=20';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-end';
