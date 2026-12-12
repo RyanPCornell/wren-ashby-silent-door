@@ -13,7 +13,7 @@ OUT = os.path.join(HERE, '..', '..', 'assets', 'music')
 CH = {'Dm': 'D F A', 'C': 'C E G', 'A': 'A C# E', 'A7': 'A C# E G', 'Gm': 'G Bb D', 'F': 'F A C', 'C7': 'C E G Bb', 'Bb': 'Bb D F',
       'D': 'D F# A', 'Bm': 'B D F#', 'G': 'G B D', 'Em': 'E G B', 'Am': 'A C E', 'B7': 'B D# F# A', 'Cmaj7': 'C E G B',
       'Amadd9': 'A C E B', 'Emadd9': 'E G B F#', 'Fmaj7': 'F A C E', 'Dsus': 'D G A', 'Asus': 'A D E',
-      'Eb': 'Eb G Bb', 'Cm': 'C Eb G', 'D7': 'D F# A C'}
+      'Eb': 'Eb G Bb', 'Cm': 'C Eb G', 'D7': 'D F# A C', 'E': 'E G# B', 'F#m': 'F# A C#', 'E7': 'E G# B D', 'Dmaj7': 'D F# A C#'}
 
 
 def notes(ch, octs):
@@ -318,7 +318,60 @@ def match():
     render('match', sc, wet=0.24, room=2.0, bright=6200)
 
 
-TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match)
+# ====================================================================== 8. The Midnight Forest (a night walk under the trees)
+# E minor, slow 3/4: harp ripples like water, a lonely flute, low strings breathing underneath, an owl-ish clarinet.
+FOR_CH = ['Em', 'Em', 'C', 'C', 'Am', 'Am', 'B7', 'B7', 'Em', 'Em', 'C', 'Cmaj7', 'Am', 'Emadd9', 'B7', 'Em',
+          'Em', 'C', 'Am', 'B7', 'Em', 'C', 'B7', 'Em']
+FOR_FL = [('B4', 2), ('E5', 1), ('G5', 2), ('F#5', 1), ('E5', 2), ('D5', 1), ('E5', 3), ('C5', 2), ('E5', 1), ('A5', 2), ('G5', 1), ('F#5', 3), ('D#5', 3),
+          ('B4', 2), ('E5', 1), ('B5', 2), ('A5', 1), ('G5', 1.5), ('F#5', 0.5), ('E5', 1), ('E5', 3), ('C5', 1), ('E5', 1), ('G5', 1), ('F#5', 2), ('A4', 1), ('B4', 3), (None, 3)]
+
+
+def forest():
+    sc = Score(66, 3, 24)
+    for i, ch in enumerate(FOR_CH):
+        b = 1 + i
+        arp(sc, 'harp', b, ch, [3, 3, 4, 4, 4, 5], 0.5, 0.32 if i % 2 == 0 else 0.26, 0.2, 0.8)
+        sc.note('cello', b, 1, 3, root(ch, 2), 0.32, -0.2, attack=0.6)
+        pad(sc, 'strings', b, 1, ch, [3, 4, 4], 0.14, gain=0.7, attack=0.9, release=1.2)
+    sc.line('flute', 3, 1, FOR_FL, 0.42, -0.1, 0.85)
+    sc.line('clarinet', 17, 1, [('E4', 3), ('G4', 2), ('F#4', 1), ('E4', 3), ('D#4', 3), ('E4', 3), ('C4', 3), ('B3', 6)], 0.32, 0.3, 0.7)
+    sc.line('celesta', 19, 1, [('E6', 1), ('B5', 1), ('G5', 1), ('F#5', 3), ('E6', 1), ('C6', 1), ('A5', 1), ('B5', 3)], 0.22, 0.35, 0.6)
+    pad(sc, 'choir', 17, 8, 'Emadd9', [4, 4, 5], 0.09, gain=0.6, attack=3.0, release=3.0)
+    for b in (1, 9, 17):
+        sc.raw(chime_wind(8, 0.1, 1568), b)
+    render('forest', sc, wet=0.45, room=3.8, bright=3600)
+
+
+# ====================================================================== 9. Rosalind (the glimmerfox's memory)
+# A major, a slow tender waltz: celesta alone, then strings and a soft choir carry it home.
+MEM_A = [('E5', 1), ('A5', 1), ('C#6', 1), ('B5', 2), ('A5', 1), ('F#5', 1), ('A5', 1), ('C#6', 1), ('E5', 3),
+         ('D5', 1), ('F#5', 1), ('A5', 1), ('G#5', 2), ('F#5', 1), ('E5', 1), ('B5', 1), ('G#5', 1), ('A5', 3)]
+MEM_CH = ['A', 'F#m', 'D', 'E', 'D', 'E', 'E7', 'A']
+
+
+def memory():
+    sc = Score(70, 3, 26)
+    for b in (1, 2):
+        arp(sc, 'harp', b, 'A', [3, 4, 4, 5, 4, 4], 0.5, 0.36, 0.1)
+    sc.line('celesta', 3, 1, MEM_A, 0.5, 0.15)
+    for i, ch in enumerate(MEM_CH):
+        waltz(sc, 3 + i, ch, 0.32)
+        pad(sc, 'strings', 3 + i, 1, ch, [3, 4, 4], 0.14, gain=0.7, attack=0.6)
+    sc.line('strings', 11, 1, MEM_A, 0.42, -0.1, 0.9, attack=0.25)
+    sc.line('celesta', 11, 1, up(MEM_A), 0.2, 0.35, 0.4)
+    for i, ch in enumerate(MEM_CH):
+        b = 11 + i
+        arp(sc, 'harp', b, ch, [3, 4, 4, 5, 4, 4], 0.5, 0.3, 0.25, 0.8)
+        sc.note('cello', b, 1, 3, root(ch, 2), 0.4)
+    pad(sc, 'choir', 11, 8, 'A', [4, 4, 5], 0.12, gain=0.65, attack=2.0, release=2.5)
+    sc.line('flute', 19, 1, [('C#6', 2), ('B5', 1), ('A5', 2), ('F#5', 1), ('E5', 3), ('D5', 1), ('C#5', 1), ('B4', 1), ('A4', 6)], 0.35, -0.2, 0.7)
+    for i, ch in enumerate(['A', 'D', 'E', 'A']):
+        pad(sc, 'strings', 19 + i * 2, 2, ch, [3, 4, 4, 5], 0.18, gain=0.8, attack=0.8)
+    sc.raw(chime_wind(6, 0.12, 1760), 24)
+    render('memory', sc, wet=0.36, room=3.0, bright=4600)
+
+
+TRACKS = dict(theme=theme, hall=hall, journey=journey, mystery=mystery, home=home, battle=battle, match=match, forest=forest, memory=memory)
 if __name__ == '__main__':
     for name in (sys.argv[1:] or TRACKS):
         TRACKS[name]()
