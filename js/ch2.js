@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=16';
+import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=21';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=6';
+import { music } from './music.js?v=11';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch2';

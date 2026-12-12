@@ -115,7 +115,10 @@ export function makeFX(E, hall, getHero) {
 export function makeSpellUI(WORDS, fx, onCast) {
   const $ = id => document.getElementById(id);
   const pool = [...WORDS.one.map(w => [w, 1]), ...WORDS.two.map(w => [w, 2]), ...WORDS.three.map(w => [w, 3])];
-  let level = 1, word = null, typed = '', chain = 0, spelled = [], busy = false;
+  // level 0 = Mix (the default): any word from the whole block, favouring ones never spelled, so finishing the book
+  // covers One, Two and Three Bee words alike. 1/2/3 = practise one level. The choice is remembered (wren1-level).
+  let level = 0; try { const v = localStorage.getItem('wren1-level'); if (v !== null && [0, 1, 2, 3].includes(+v)) level = +v; } catch (e) {}
+  let word = null, typed = '', chain = 0, spelled = [], busy = false;
   // Practice mode (the Prologue): no casting yet. Every correct word counts toward a goal, and a miss never resets it.
   let PR = null;   // { n, goal, label, onCorrect(n, word), onDone() }
   // Challenge mode (the chapters): cast a spell of at least `need` words. Weaker casts still go off, then she tries again.
@@ -131,7 +134,8 @@ export function makeSpellUI(WORDS, fx, onCast) {
       return `<h3>${nm} <span>${n} / ${ws.length}</span></h3><div class="words">${ws.map(w => book[w] ? `<span class="w got">${w}</span>` : `<span class="w">${'\u2022'.repeat(Math.min(w.length, 10))}</span>`).join('')}</div>`; }).join('');
   }
   const notch = $('vial').querySelectorAll('.notch');
-  function pick() { let opts = pool.filter(p => p[1] === level && !spelled.includes(p[0]) && !book[p[0]]); if (!opts.length) opts = pool.filter(p => p[1] === level && !spelled.includes(p[0])); word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; peekStart(); say(word); }
+  const inLv = p => level === 0 || p[1] === level;
+  function pick() { let opts = pool.filter(p => inLv(p) && !spelled.includes(p[0]) && !book[p[0]]); if (!opts.length) opts = pool.filter(p => inLv(p) && !spelled.includes(p[0])); if (!opts.length) opts = pool.filter(inLv); word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; peekStart(); say(word); }
   // Peek: show the whole word for a few seconds so it can be studied, then hide it and spell it from memory.
   // Typing a letter ends the peek early.
   let peeking = false, peekT = 0;
@@ -144,9 +148,9 @@ export function makeSpellUI(WORDS, fx, onCast) {
   function draw() {
     const shown = word.replace(/[^a-z]/gi, ' ');
     $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${peeking ? ch : (typed[i] || '')}</span>` : `<span class="gap">${ch}</span>`).join('');
-    if (PR) { $('goal').textContent = `${PR.label} ${PR.n} / ${PR.goal}`; return; }
+    if (PR) { $('goal').innerHTML = `${PR.label}<small>${PR.n} / ${PR.goal} words</small>`; return; }
     if (AS) { $('goal').textContent = AS.label; return; }
-    if (CH) $('goal').textContent = `${CH.label}: ${tierFor(CH.need).name} (${CH.need}+ words)`;
+    if (CH) $('goal').innerHTML = `${CH.label.replace(/[!.:]+$/, '')}<small>${tierFor(CH.need).name} · ${CH.need}+ words</small>`;
     $('chainN').textContent = chain; $('castBtn').classList.toggle('ready', chain >= 4); $('castBtn').disabled = chain < 4 || busy;
     const T = tierFor(chain); const need = CH ? CH.need : 4; $('tierName').textContent = (T && chain >= need) ? T.name : chain ? `${need - chain} more to cast` : `Spell ${need} words to cast`;
     $('fill').style.height = (chain * 10) + '%'; $('fill').style.background = T ? `linear-gradient(to top, ${T.col}, #fff)` : 'linear-gradient(to top,#6a5acd,#b8a8ff)';
@@ -209,7 +213,9 @@ export function makeSpellUI(WORDS, fx, onCast) {
   addEventListener('keydown', e => { if ($('panel').classList.contains('closed')) return; if (/^[a-z]$/i.test(e.key)) key(e.key.toLowerCase()); else if (e.key === 'Backspace') key('back'); else if (e.key === 'Enter') key('enter'); });
   $('hear').onclick = () => !AS && say(word); $('slow').onclick = () => !AS && say(word, 0.5);
   $('castBtn').onclick = () => { if (chain >= 4 && !busy) doCast(); };
-  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); pick(); });
+  const lvButtons = () => document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', +x.dataset.lv === level));
+  lvButtons();
+  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; try { localStorage.setItem('wren1-level', String(level)); } catch (e) {} lvButtons(); pick(); });
   $('trackBtn').onclick = () => { drawTracker(); $('tracker').classList.add('show'); };
   $('trackClose').onclick = () => $('tracker').classList.remove('show');
   drawTracker();

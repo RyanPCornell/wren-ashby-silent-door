@@ -7,11 +7,11 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=16';
+import { makeStory, V3, wait } from './story.js?v=21';
 import { stairhall } from './rooms3.js?v=14';
 import { library } from './rooms4.js?v=9';
 import { makeToad, makeDragon } from './creatures.js?v=2';
-import { music } from './music.js?v=6';
+import { music } from './music.js?v=11';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch6';

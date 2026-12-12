@@ -1,7 +1,7 @@
 // Prologue props, all built in code: Pudding the calico cat, Gus's hat (which becomes a mouse),
 // a rain of wrapped candy, Dad's over-eager bread, and the paper crane from Quillmoor.
 import * as THREE from 'three';
-import { paint } from './rooms.js?v=6';
+import { paint } from './rooms.js?v=11';
 
 const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o));
 function add(p, geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; }
