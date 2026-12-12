@@ -4,11 +4,13 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=23';
-import { buildRooms1 } from './rooms1.js?v=17';
-import { makeToad, makeSloth, makeSnackCart, makePuddleWhale } from './creatures.js?v=2';
+import { seatOn } from './seat.js?v=18';
+import { holdBook, makeBackpack } from './trainprops.js?v=5';
+import { makeStory, V3, wait } from './story.js?v=27';
+import { buildRooms1 } from './rooms1.js?v=21';
+import { makeToad, makeSloth, makeSnackCart, makePuddleWhale, makeStagBeetle } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=13';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch1';
@@ -187,14 +189,18 @@ async function scenePlatform() {
 async function sceneTrain() {
   music.cue('journey');
   let theo, mibs, ada, cordelia, toad, sloth, cart; const room = R.compartment, C = room.C;
-  const seat = (sp) => [sp[0], sp[1] + 0.05 - SIT_KID, sp[2]];
+  const sit = (p, sp) => seatOn(p, Math.sign(sp[0]) * 0.93, sp[2], 0.48, sp[3]);   // hips on the bench, knees over its edge
+  let read, beetle;
   await card('The Lantern Line', 'Somewhere past the edge of the map', async () => {
     enter('compartment'); clearPeople(); S.quill.visible = true; C.tunnel = 0; C.lamps = 1; C.speed = 0.05;
-    const w = room.spots.wren; wren.position.set(...seat(w)); wren.rotation.y = w[3]; wren.userData.A.sit = 1;
-    theo = await person('theo', seat(room.spots.theo), room.spots.theo[3], true); CAST.theo = { p: theo };
+    sit(wren, room.spots.wren);
+    theo = sit(await person('theo', room.spots.theo.slice(0, 3), room.spots.theo[3], true), room.spots.theo); CAST.theo = { p: theo };
     toad = makeToad(); toad.scale.setScalar(0.9); theo.userData.attach('head', toad, V3(0, 0.24, 0)); S.tickers.add(toad.tick); S.people.push(toad); CAST.reginald = { p: toad };
-    ada = await person('ada', seat(room.spots.ada), room.spots.ada[3], true); CAST.ada = { p: ada };
-    mibs = await person('mibs', seat(room.spots.mibs), room.spots.mibs[3], true); CAST.mibs = { p: mibs };
+    ada = sit(await person('ada', room.spots.ada.slice(0, 3), room.spots.ada[3], true), room.spots.ada); CAST.ada = { p: ada };
+    mibs = sit(await person('mibs', room.spots.mibs.slice(0, 3), room.spots.mibs[3], true), room.spots.mibs); CAST.mibs = { p: mibs };
+    read = holdBook(ada); S.extra.add(read.tick);                          // "reading a very thick book"
+    const bag = addThing(makeBackpack()); bag.position.set(1.02, 0.48, -0.05); bag.rotation.y = -Math.PI / 2;   // "talking to her backpack"
+    beetle = addThing(makeStagBeetle()); beetle.scale.setScalar(0.8); beetle.position.set(1.0, 0.765, -0.05); beetle.rotation.y = -Math.PI / 2 + 0.5; S.lookAt(mibs, beetle); mibs.userData.A.talk = 1;
     sloth = addThing(makeSloth(), null, 'sloth'); sloth.position.set(room.spots.sloth[0] - 0.9, 0, room.spots.sloth[2]); sloth.rotation.y = Math.PI / 2; sloth.scale.setScalar(0.95);
     cart = addThing(makeSnackCart()); cart.position.set(room.spots.sloth[0], 0, room.spots.sloth[2]); cart.rotation.y = Math.PI / 2; cart.scale.setScalar(0.85);
     shot('open', true);
@@ -203,7 +209,7 @@ async function sceneTrain() {
   const crawl = dt => { sloth.position.x += dt * 0.02; cart.position.x += dt * 0.02; }; S.extra.add(crawl);
   await talk([
     [null, 'The only compartment with any room left had two girls in it already. One was reading a very thick book. The other was talking to her backpack.'],
-    ['mibs', 'Don’t mind him. He’s just a beetle. A big one. Very friendly. Mostly.', { shot: 'mibs' }],
+    ['mibs', 'Don’t mind him. He’s just a beetle. A big one. Very friendly. Mostly.', { shot: 'mibs', do: () => S.lookAt(mibs, null) }],
     ['mibs', 'I’m Mibs! Well, Mabel Castillo, but call me Mibs or I won’t answer. Is that a TOAD? Can I hold him? Does he bite? I hope he bites a little.'],
     ['theo', 'He’s a knight. Knights don’t bite. Usually.', { shot: 'theo' }],
     ['reginald', 'Croak.', { do: () => FX.croak() }],
@@ -211,7 +217,7 @@ async function sceneTrain() {
     ['mibs', 'Rule ten: nobody likes rule nine.', { shot: 'mibs' }],
     ['ada', 'There is no rule ten. I’m Ada Finch. I’ve read all forty-one rules. Twice.', { shot: 'ada' }],
     ['wren', 'Twice is the right number. I read the dictionary twice.', { shot: 'wren' }],
-    [null, 'Ada looked up from her book for the very first time.', { shot: 'ada' }],
+    [null, 'Ada looked up from her book for the very first time.', { shot: 'ada', do: () => read.lookUp() }],
     ['ada', 'Which edition?'],
     ['wren', 'The big unabridged one. With the drawing of the octopus on page...', { shot: 'wren' }],
     ['ada', '...one thousand, two hundred and six.', { shot: 'ada' }],
@@ -266,7 +272,7 @@ async function sceneTrain() {
   ]);
   wren.userData.A.sit = 0; wren.position.set(...room.spots.stand.slice(0, 3)); wren.rotation.y = room.spots.stand[3];
   await castSpell(5, 'Light the lamps', { onCast: (n, T, ok) => { if (ok) setTimeout(() => { tween(1.6, k => { C.lamps = 0.12 + k * (1.25 - 0.12); }); }, 500); }, weak: m => `A ${m}-word Spark flickers in the dark tunnel. A Glow needs <b>5</b> in a row!` });
-  wren.position.set(...seat(room.spots.wren)); wren.rotation.y = room.spots.wren[3]; wren.userData.A.sit = 1;
+  sit(wren, room.spots.wren);
   await talk([
     ['ada', 'A proper Glow. First try.', { shot: 'ada' }],
     ['theo', 'Can you teach me? Without the socks?', { shot: 'theo' }],
@@ -274,7 +280,7 @@ async function sceneTrain() {
   ]);
   C.tunnel = 0; await tween(1.2, k => { C.lamps = 1.25 - k * 0.25; C.speed = 0.15 - k * 0.1; });
   await talk([[null, 'When the train came out of the tunnel, the mountains opened like a book. And far below them, under a sky full of stars, lay Lake Inkwell.', { shot: 'window' }]]);
-  S.extra.delete(crawl); wren.userData.A.face = null; wren.userData.A.sit = 0;
+  S.extra.delete(crawl); S.extra.delete(read.tick); wren.userData.A.face = null; wren.userData.A.sit = 0;
   save(3);
 }
 function makeSocks() {
@@ -288,14 +294,14 @@ function makeSocks() {
 async function sceneLake() {
   music.cue('theme', { fade: 4 });
   let theo, mibs, ada, toad, whale; const room = R.lake, B = room.boat, L = room.L;
-  const seat = sp => [sp[0], sp[1] + 0.03 - SIT_KID, sp[2]];
+  const sit = (p, sp) => seatOn(p, sp[0], sp[2], 0.075, sp[3]);
   await card('Lake Inkwell', 'The last mile, by lantern-boat', async () => {
     enter('lake'); clearPeople(); S.quill.visible = true; E.scene.fog = new THREE.FogExp2(0x1a2038, 0.03); L.fog = 1; L.glide = 0.6;
     room.castle.position.z = -110; B.userData.lantern.userData.set(0.35);
-    B.add(wren); const w = room.spots.wren; wren.position.set(...seat(w)); wren.rotation.y = w[3]; wren.userData.A.sit = 1;
-    ada = await person('ada', seat(room.spots.ada), Math.PI, true, B); CAST.ada = { p: ada };
-    theo = await person('theo', seat(room.spots.theo), Math.PI, true, B); CAST.theo = { p: theo };
-    mibs = await person('mibs', seat(room.spots.mibs), Math.PI, true, B); CAST.mibs = { p: mibs };
+    B.add(wren); sit(wren, room.spots.wren);
+    ada = sit(await person('ada', room.spots.ada.slice(0, 3), Math.PI, true, B), room.spots.ada); CAST.ada = { p: ada };
+    theo = sit(await person('theo', room.spots.theo.slice(0, 3), Math.PI, true, B), room.spots.theo); CAST.theo = { p: theo };
+    mibs = sit(await person('mibs', room.spots.mibs.slice(0, 3), Math.PI, true, B), room.spots.mibs); CAST.mibs = { p: mibs };
     toad = makeToad(); toad.scale.setScalar(0.9); theo.userData.attach('head', toad, V3(0, 0.24, 0)); S.tickers.add(toad.tick); S.people.push(toad); CAST.reginald = { p: toad };
     whale = addThing(makePuddleWhale()); whale.position.set(5, -3, -4); whale.rotation.y = -0.6; whale.userData.S.spout = 0;
     shot('open', true);
@@ -333,7 +339,7 @@ async function sceneLake() {
     },
     weak: m => m < 5 ? `The lantern flickers, but the fog swallows a ${m}-word Spark. A Blaze needs <b>7</b> in a row!` : `A ${m}-word Glow! Brighter, but not bright enough. A Blaze needs <b>7</b> in a row!`,
   });
-  wren.position.set(...seat(room.spots.wren)); wren.rotation.y = room.spots.wren[3]; wren.userData.A.sit = 1;
+  sit(wren, room.spots.wren);
   // ---- Quillmoor
   shot('castle', false, 0.5); await wait(3.5);
   await talk([

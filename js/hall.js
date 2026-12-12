@@ -132,7 +132,7 @@ export function buildHall(E) {
   // grand chairs
   for (let k = -3; k <= 3; k++) {
     const big = k === 0, ch = new THREE.Group(); ch.position.set(k * 2.2, 0, -1.4);
-    ch.add(shadowy(new THREE.Mesh(new THREE.BoxGeometry(big ? 1.4 : 1, 0.15, 0.9), darkWoodM)).translateY(0.55));
+    ch.add(shadowy(new THREE.Mesh(new THREE.BoxGeometry(big ? 1.4 : 1, 0.15, 0.9), darkWoodM)).translateY(0.75));   // high seats: the teachers are filmed from the floor of the Hall
     const back = shadowy(new THREE.Mesh(new THREE.BoxGeometry(big ? 1.4 : 1, big ? 3.6 : 2.2, 0.18), darkWoodM)); back.position.set(0, big ? 2.3 : 1.6, -0.4); ch.add(back);
     if (big) { const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), std(0xb48cff, { emissive: 0xb48cff, emissiveIntensity: 2.2 })); orb.position.set(0, 4.3, -0.4); ch.add(orb); flames.push([0, 4.3 + 0.9, -L2 + 3.6, 0.01]); }
     head.add(ch);

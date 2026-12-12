@@ -6,12 +6,14 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait, SIT_KID } from './story.js?v=23';
-import { platformRoom, compartmentRoom } from './rooms1.js?v=18';
-import { bedroomRoom } from './rooms.js?v=15';
+import { seatOn } from './seat.js?v=18';
+import { holdBook, makeBackpack } from './trainprops.js?v=5';
+import { makeStory, V3, wait } from './story.js?v=27';
+import { platformRoom, compartmentRoom } from './rooms1.js?v=22';
+import { bedroomRoom } from './rooms.js?v=19';
 import { makeToad, makeInkpup, makeSloth, makeSnackCart } from './creatures.js?v=2';
 import { makeCat } from './props.js?v=1';
-import { music } from './music.js?v=13';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-home';
@@ -88,14 +90,17 @@ function letterBird(from, i) {
 async function sceneTrain() {
   music.cue('journey');
   let theo, mibs, ada, cord, toad, sloth, cart; const room = R.compartment, C = room.C;
-  const seat = sp => [sp[0], sp[1] + 0.05 - SIT_KID, sp[2]];
+  const sit = (p, sp) => seatOn(p, Math.sign(sp[0]) * 0.93, sp[2], 0.48, sp[3]);   // hips on the bench, knees over its edge
+  let read;
   await card('The Lantern Line', 'The last train of the year', async () => {
     enter('compartment'); clearPeople(); S.quill.visible = true; C.tunnel = 0; C.lamps = 1; C.speed = 0.05;
-    const w = room.spots.wren; wren.position.set(...seat(w)); wren.rotation.y = w[3]; wren.userData.A.sit = 1;
-    theo = await person('theo', seat(room.spots.theo), room.spots.theo[3], true, null, { ink: 'starlight' }); CAST.theo = { p: theo };
+    sit(wren, room.spots.wren);
+    theo = sit(await person('theo', room.spots.theo.slice(0, 3), room.spots.theo[3], true, null, { ink: 'starlight' }), room.spots.theo); CAST.theo = { p: theo };
     toad = makeToad(); toad.scale.setScalar(0.9); theo.userData.attach('head', toad, V3(0, 0.24, 0)); S.tickers.add(toad.tick); S.people.push(toad); CAST.reginald = { p: toad };
-    ada = await person('ada', seat(room.spots.ada), room.spots.ada[3], true, null, { ink: 'starlight' }); CAST.ada = { p: ada };
-    mibs = await person('mibs', seat(room.spots.mibs), room.spots.mibs[3], true, null, { ink: 'starlight' }); CAST.mibs = { p: mibs };
+    ada = sit(await person('ada', room.spots.ada.slice(0, 3), room.spots.ada[3], true, null, { ink: 'starlight' }), room.spots.ada); CAST.ada = { p: ada };
+    mibs = sit(await person('mibs', room.spots.mibs.slice(0, 3), room.spots.mibs[3], true, null, { ink: 'starlight' }), room.spots.mibs); CAST.mibs = { p: mibs };
+    read = holdBook(ada, '#2a3a6a'); read.lookUp(); S.extra.add(read.tick);   // her letter plan for the summer
+    const bag = addThing(makeBackpack()); bag.position.set(1.02, 0.48, -0.05); bag.rotation.y = -Math.PI / 2;
     makeComma(V3(0.05, 0.05, -0.85), true); comma.rotation.y = 0.3;
     sloth = addThing(makeSloth(), null, 'sloth'); sloth.position.set(room.spots.sloth[0] - 0.9, 0, room.spots.sloth[2]); sloth.rotation.y = Math.PI / 2; sloth.scale.setScalar(0.95);
     cart = addThing(makeSnackCart()); cart.position.set(room.spots.sloth[0], 0, room.spots.sloth[2]); cart.rotation.y = Math.PI / 2; cart.scale.setScalar(0.85);
@@ -138,7 +143,7 @@ async function sceneTrain() {
     ['theo', 'Wren? Next year... it’ll be us again, won’t it? All of us?', { shot: 'theo' }],
     ['wren', 'All of us. I promise.', { shot: 'wren' }],
   ]);
-  C.tunnel = 0; S.extra.delete(crawl); save(1);
+  C.tunnel = 0; S.extra.delete(crawl); S.extra.delete(read.tick); save(1);
 }
 
 // ================================================================ 2. Platform Midnight, the other way round

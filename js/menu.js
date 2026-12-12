@@ -1,7 +1,7 @@
 // The Home / Chapters / Settings buttons, on every page (main.js loads this before the page itself).
 //   Home      back to the book's front page (asks first in the middle of a scene; progress is saved scene by scene)
 //   Chapters  every part of the book, with a tick when it has been finished
-//   Settings  music, sound effects, word voice, peek time, word level, text size, start this part over
+//   Settings  music, sound effects, word voice, peek time, word level, text size, start this part over, reset everything
 // Settings live in localStorage: wren1-music, wren1-musicvol, wren1-sfx, wren1-voice, wren1-peek, wren1-level, wren1-text.
 // Other modules read them through window.__SET, so this file has no imports.
 const PARTS = [   // hash, label, title, save key, number of scenes
@@ -57,6 +57,7 @@ css.textContent = `
   #menuSheet .part { display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; margin: 0 0 7px; border-radius: 14px; }
   #menuSheet .part i { font: italic 19px 'EB Garamond', serif; flex: 1; } #menuSheet .part span { width: 104px; flex: none; color: var(--gold); font-size: 14px; }
   #menuSheet .part em { font: 600 14px 'EB Garamond', serif; color: #a8e8b8; }
+  #menuSheet .warn { border-color: #e88a7a; color: #ffc4b8; }
   #menuSheet .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
   @media (max-width: 560px) { #menuSheet .set { flex-wrap: wrap; } }
   body.bigtext #talk #line { font-size: 29px; } body.bigtext #bubble { font-size: 23px; max-width: 380px; }`;
@@ -106,12 +107,24 @@ document.body.classList.toggle('bigtext', get('wren1-text', '0') === '1');
 $('mSet').onclick = () => {
   open(head('Settings') + ROWS.map((r, i) => `<div class="set"><b>${r[0]}${r[1] ? `<small>${r[1]}</small>` : ''}</b><div class="seg" data-row="${i}">${r[4].map(o => `<button class="pill" data-v="${o[1]}">${o[0]}</button>`).join('')}</div></div>`).join('')
     + `<div class="set"><b>Word Tracker<small>Every bee word you’ve spelled</small></b><button class="pill" id="mTrack">Open</button></div>`
-    + (here[3] ? `<div class="set"><b>Start ${here[1] === 'The Ending' ? 'this part' : here[1] === 'Prologue' ? 'the Prologue' : here[1]} over<small>Your spelled words are kept</small></b><button class="pill" id="mOver">Start over</button></div>` : ''));
+    + (here[3] ? `<div class="set"><b>Start ${here[1] === 'The Ending' ? 'this part' : here[1] === 'Prologue' ? 'the Prologue' : here[1]} over<small>Your spelled words are kept</small></b><button class="pill" id="mOver">Start over</button></div>` : '')
+    + `<div class="set"><b>Reset the whole book<small>Erases every spelled word and every chapter’s progress</small></b><button class="pill warn" id="mReset">Reset</button></div>`);
+  $('mReset').onclick = askReset;
   box.querySelectorAll('.seg').forEach(s => { const r = ROWS[+s.dataset.row], mark = () => s.querySelectorAll('.pill').forEach(b => { const on = +b.dataset.v === r[2](); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     mark(); s.querySelectorAll('.pill').forEach(b => b.onclick = () => { r[3](+b.dataset.v); mark(); }); });
   $('mTrack').onclick = () => { close(); $('trackBtn').click(); };
   if ($('mOver')) $('mOver').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Are you sure?'; b.classList.add('on'); return; } try { localStorage.removeItem(here[3]); } catch (err) {} location.href = location.pathname + '?again=' + Date.now() + here[0]; };
 };
+
+// a brand-new reader: forget every spelled word and all progress, keep the sound and text settings
+const KEEP = ['wren1-music', 'wren1-musicvol', 'wren1-sfx', 'wren1-voice', 'wren1-peek', 'wren1-level', 'wren1-text'];
+function askReset() {
+  let n = 0; try { n = Object.keys(JSON.parse(get('wren1-spelled', '{}'))).length; } catch (e) {}
+  open(`${head('Reset the whole book?')}<p>This erases ${n ? `all <b>${n}</b> word${n === 1 ? '' : 's'} in the Word Tracker` : 'the Word Tracker'} and the progress in every chapter, and starts again from the Prologue. It can’t be undone. Ask a grown-up if you’re not sure!</p>
+    <div class="row"><button class="btn" id="mNo">Keep everything</button><button class="pill warn" id="mYes">Erase and start over</button></div>`);
+  $('mNo').onclick = close;
+  $('mYes').onclick = () => { try { Object.keys(localStorage).filter(k => k.startsWith('wren1-') && !KEEP.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.href = location.pathname + '?again=' + Date.now(); };
+}
 
 // ---------------------------------------------------------------- pick up where you left off
 // main.js calls ready() once the page has drawn its title. Starting a chapter remembers it; the front page offers it back.

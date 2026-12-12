@@ -95,6 +95,10 @@ export async function makeVRMPerson(url, o = {}) {
     hug:   { l: [E(0, -SGN * 0.8, SGN * 0.3), E(0, -SGN * 0.65, 0)], r: [E(0, SGN * 0.8, -SGN * 0.3), E(0, SGN * 0.65, 0)] },
     clap:  { l: [E(0, -SGN * 1.2, -SGN * 0.35), E(0, -SGN * 0.9, 0)], r: [E(0, SGN * 1.2, SGN * 0.35), E(0, SGN * 0.9, 0)], clap: true },
   };
+  { // read: elbows in, forearms forward and up, hands a book's width apart. Given as bone directions (x = her left, z = forward).
+    const X = new THREE.Vector3(1, 0, 0), arm = s => { const rest = X.clone().multiplyScalar(s), up = new THREE.Vector3(s * 0.2, -0.93, 0.3).normalize(), lo = new THREE.Vector3(-s * 0.2, 0.28, 0.93).normalize();
+      const U = new THREE.Quaternion().setFromUnitVectors(rest, up); return [U, new THREE.Quaternion().setFromUnitVectors(rest, lo.applyQuaternion(U.clone().invert()))]; };
+    GEST.read = { l: arm(1), r: arm(-1) }; }
   let gw = 0, gName = null; const qT = new THREE.Quaternion();
   root.userData.ARM = ARM;
   const neckB = vrm.humanoid.getNormalizedBoneNode('neck'), headB = vrm.humanoid.getNormalizedBoneNode('head'), qL = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), RX = new THREE.Vector3(1, 0, 0); let lk = 0, tl = 0;

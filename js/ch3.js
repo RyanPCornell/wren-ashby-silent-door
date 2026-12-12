@@ -3,14 +3,15 @@
 // Glasshouse (a whisperbloom that learns her name), a disastrous first Quillcraft flight that ends in a
 // haystack, Beastlore with the inkpups (one of them chooses Wren), and an evening exploring the Grand
 // Staircase on foot: people to talk to, three side quests, and a door on the third floor with no handle.
+import { seatOn } from './seat.js?v=18';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=23';
+import { makeStory, V3, wait } from './story.js?v=27';
 import { buildRooms3, makeKnight } from './rooms3.js?v=13';
 import { makeToad, makeInkpup, makeSnickerwing } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=13';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch3';
@@ -81,9 +82,10 @@ const save = n => { try { localStorage.setItem(KEY, JSON.stringify({ scene: n })
 
 // ---------------------------------------------------------------- little helpers
 const INK_OF = { theo: 'starlight', mibs: 'starlight', ada: 'starlight', cordelia: 'ember', 'stu-a': 'moss', 'stu-b': 'tide', 'stu-c': 'moss', 'stu-d': 'ember' };
-async function kid(id, spot, sit = false) { const [x, y, z, ry] = spot; const p = await person(id, [x, y, z], ry, sit, null, INK_OF[id] ? { ink: INK_OF[id] } : {}); CAST[id] = { p }; return p; }
+async function kid(id, spot, sit = false) { const [x, y, z, ry] = spot; const p = await person(id, [x, y, z], ry, sit, null, INK_OF[id] ? { ink: INK_OF[id] } : {}); if (sit) sitAt(p, spot); CAST[id] = { p }; return p; }
 async function grown(id, spot, name = id) { const [x, y, z, ry] = spot; const p = await person(id, [x, y, z], ry); CAST[name] = { p }; return p; }
-function seatWren([x, y, z, ry]) { wren.position.set(x, y, z); wren.rotation.y = ry; wren.userData.A.sit = 1; }
+const sitAt = (p, [x, , z, ry]) => seatOn(p, x, z, 0.5, ry, { back: 0.02 });   // classroom stools
+function seatWren(spot) { sitAt(wren, spot); }
 function standWren([x, y, z, ry]) { wren.position.set(x, y, z); wren.rotation.y = ry; wren.userData.A.sit = 0; }
 function toadOn(theo) { const t = makeToad(); t.scale.setScalar(0.9); const ry = theo.rotation.y; theo.rotation.y = 0; theo.updateMatrixWorld(true); theo.userData.attach('head', t, V3(0, 0.24, 0)); theo.rotation.y = ry; S.tickers.add(t.tick); S.people.push(t); CAST.reginald = { p: t }; return t; }
 function thing(obj, parent) { (parent || S.room.g).add(obj); S.people.push(obj); if (obj.tick) S.tickers.add(obj.tick); return obj; }

@@ -2,14 +2,15 @@
 // The first-years walk into the Hall of Echoes under a ceiling of real stars. Wren spells a constellation into the
 // ceiling, then each first-year writes their name with the Founders' Quill and the ink turns their house color.
 // Wren's ink turns black, the Hall of Echoes goes silent, and only a Blaze wakes it into Starlight. Then the feast.
+import { seatOn } from './seat.js?v=18';
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=23';
+import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=27';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=13';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch2';
@@ -227,11 +228,9 @@ async function firstYears(at) {   // at(id) -> [x, z, ry]
   const [x, z, ry] = at('wren'); place(wren, [x, 0, z, ry]);
   toad = makeToad(); toad.scale.setScalar(0.9); CAST.theo.p.userData.attach('head', toad, V3(0, 0.24, 0)); S.tickers.add(toad.tick); S.people.push(toad); CAST.reginald = { p: toad };
 }
+const onChair = (p, x) => seatOn(p, x, -26.36, 1.725, 0);   // the grand chairs on the dais (hall.js)
 async function headTable(withVale) {
-  const seatY = 0.9 + 0.55 + 0.075 - SIT_ADULT, seatZ = -26.3;
-  CAST.nightingale = { p: await person('nightingale', [-2.2, seatY, seatZ], 0, true) };
-  CAST.ashgrove = { p: await person('ashgrove', [2.2, seatY, seatZ], 0, true) };
-  if (withVale) CAST.vale = { p: await person('vale', [0, seatY, seatZ], 0, true) };
+  for (const [id, x] of [['nightingale', -2.2], ['ashgrove', 2.2], ...(withVale ? [['vale', 0]] : [])]) CAST[id] = { p: onChair(await person(id, [x, 0.9, -26.3], 0, true), x) };
 }
 
 // ================================================================ 1. Into the Hall of Echoes
@@ -383,7 +382,7 @@ async function sceneInking() {
     ['wren', 'How do I answer it?', { shot: 'wren' }],
     ['vale', 'The way you answer everything, I suspect. Spell. As many words as you have.', { shot: 'vale' }],
   ]);
-  ng.userData.A.sit = 1; ng.position.y = 0.9 + 0.55 + 0.075 - SIT_ADULT;
+  onChair(ng, -2.2);
   wren.userData.A.face = null;
   await castSpell(7, 'Wake the ink', {
     onCast: (n, T, ok) => {
@@ -437,14 +436,15 @@ function makeFlower() {
   return g;
 }
 const SEAT = { ada: 6.75, wren: 7.8, theo: 8.85, mibs: 9.9 }, BENCH_X = 3.2 - 1.02, TOP = 0.87;
+const onBench = (p, z) => seatOn(p, 2.24, z, 0.505, Math.PI / 2);   // bench centre and top, from hall.js
 async function sceneFeast() {
   music.cue('home');
   await card('The Welcome Feast', 'The Starlight table', async () => {
     enter('hall'); clearPeople(); S.quill.visible = true; setStars(6, 0.85); exposure(1.05); echoesOn = true; hall.flare.amt = 0;
     inkTop.material.opacity = 0; beam.material.opacity = 0; inkLight.intensity = 0; clearName();
     desserts.forEach(d => d.parent && d.parent.remove(d)); desserts.length = 0;
-    for (const k of ['ada', 'theo', 'mibs']) { const p = await person(k, [BENCH_X, 0.36, SEAT[k]], Math.PI / 2, true, null, { ink: 'starlight' }); CAST[k] = { p }; }
-    wren.position.set(BENCH_X, 0.36, SEAT.wren); wren.rotation.y = Math.PI / 2; wren.userData.A.sit = 1;
+    for (const k of ['ada', 'theo', 'mibs']) { const p = await person(k, [BENCH_X, 0.36, SEAT[k]], Math.PI / 2, true, null, { ink: 'starlight' }); onBench(p, SEAT[k]); CAST[k] = { p }; }
+    onBench(wren, SEAT.wren);
     toad = makeToad(); toad.scale.setScalar(0.9); CAST.theo.p.userData.attach('head', toad, V3(0, 0.24, 0)); S.tickers.add(toad.tick); S.people.push(toad); CAST.reginald = { p: toad };
     await headTable(true);
     CAST.cordelia = { p: await person('cordelia', [1.2, 0, 13.5], Math.PI, false, null, { ink: 'ember' }) };
@@ -480,7 +480,7 @@ async function sceneFeast() {
     },
     weak: m => `A ${m}-word Spark! One very small biscuit appears, and then runs away. Dessert needs a Glow: <b>5</b> in a row!`,
   });
-  place(wren, [BENCH_X, 0.36, SEAT.wren, Math.PI / 2]); wren.userData.A.sit = 1;
+  onBench(wren, SEAT.wren);
   await talk([
     [null, 'Puddings. Cakes with sugared stars on top. Tarts that glowed faintly violet. The whole Starlight table cheered.', { shot: 'feast', do: () => cheer('starlight', 0.8) }],
     ['mibs', 'Best. Inking. EVER.', { shot: 'mibs' }],

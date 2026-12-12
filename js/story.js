@@ -2,10 +2,10 @@
 // the per-scene cast, tweens and walking, scene cards, and spelling challenges with real spell effects.
 // The Prologue has its own older copy of most of this (prologue.js); new chapters should use this file.
 import * as THREE from 'three';
-import { moodOf } from './seat.js?v=14';
-import { meet } from './cast.js?v=17';
-import { makeVRMPerson } from './vrm.js?v=22';
-import { makeFX, makeSpellUI } from './spell.js?v=12';
+import { moodOf } from './seat.js?v=18';
+import { meet } from './cast.js?v=21';
+import { makeVRMPerson } from './vrm.js?v=26';
+import { makeFX, makeSpellUI } from './spell.js?v=16';
 import { makeQuill } from './hall.js';
 import { WORDS } from './block.js';
 

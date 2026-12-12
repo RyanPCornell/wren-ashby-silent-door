@@ -3,14 +3,14 @@
 // until her parents tell her everything and a paper crane arrives from Quillmoor.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { meet, CLASSMATES, STUDENTS } from './cast.js?v=17';
-import { makeVRMPerson } from './vrm.js?v=22';
-import { makeSpellUI } from './spell.js?v=12';
+import { meet, CLASSMATES, STUDENTS } from './cast.js?v=21';
+import { makeVRMPerson } from './vrm.js?v=26';
+import { makeSpellUI } from './spell.js?v=16';
 import { WORDS } from './block.js';
-import { buildRooms } from './rooms.js?v=14';
+import { buildRooms } from './rooms.js?v=18';
 import { makeCat, makeHat, makeCandyRain, makeBread, makeCrane, SND } from './props.js?v=1';
-import { seatOn, moodOf } from './seat.js?v=14';
-import { music } from './music.js?v=13';
+import { seatOn, moodOf } from './seat.js?v=18';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const wait = s => new Promise(r => setTimeout(r, s * 1000));

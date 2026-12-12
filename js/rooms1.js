@@ -3,7 +3,7 @@
 // Each room is a Group with lights, named spots, camera shots and (where something moves) a tick(dt, t).
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=14';
+import { KIT } from './rooms.js?v=18';
 const { std, mesh, box, cyl, paint, sign, shell, windowOn, wallpaper, books, lamp, chair, lights, speckle } = KIT;
 const rnd = TX.rng(4242), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));
@@ -281,7 +281,8 @@ function compartment() {
   for (const s of [-1, 1]) { const c = box(g, 0.22, 1.25, 0.05, std('#7a2a3a', { roughness: 0.95 }), s * 0.92, 1.45, -D / 2 + 0.1); }
   // two plush benches facing each other
   const plush = std('#ffffff', { map: paint(64, 64, (x, w, h) => { x.fillStyle = '#2a4a6a'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < w; i += 8) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); } }, [3, 3]), roughness: 0.95 });
-  for (const s of [-1, 1]) { const x0 = s * (W / 2 - 0.3); box(g, 0.6, 0.4, D - 0.2, wood, x0, 0.2, -0.05); box(g, 0.56, 0.1, D - 0.3, plush, x0, 0.43, -0.05); box(g, 0.14, 0.75, D - 0.3, plush, s * (W / 2 - 0.08), 0.85, -0.05);
+  for (const s of [-1, 1]) { const x0 = s * (W / 2 - 0.22); box(g, 0.43, 0.4, D - 0.2, wood, x0, 0.2, -0.05); box(g, 0.45, 0.1, D - 0.3, plush, x0, 0.43, -0.05);   // a child's depth, so knees bend over the edge
+    box(g, 0.14, 0.75, D - 0.3, plush, s * (W / 2 - 0.08), 0.85, -0.05);
     box(g, 0.4, 0.03, D - 0.2, brass(), s * (W / 2 - 0.22), 1.95, -0.05); for (let k = 0; k < 3; k++) box(g, 0.3, 0.04, D - 0.3, brass(), s * (W / 2 - 0.22), 1.93, -0.05).visible = k === 0; }
   // luggage on the racks
   box(g, 0.32, 0.3, 0.6, std('#6a2a22'), -1.08, 2.12, -0.5); box(g, 0.3, 0.26, 0.5, std('#2a3a6a'), 1.08, 2.1, 0.3); mesh(g, new THREE.CylinderGeometry(0.12, 0.12, 0.5, 12), std('#c8a040'), 1.1, 2.1, -0.6).rotation.x = Math.PI / 2;

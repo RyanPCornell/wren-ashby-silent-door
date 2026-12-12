@@ -6,7 +6,7 @@
 //   room.heart.light(k)  how bright the First Word burns (1 = full, 0 = nearly crossed out)
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=14';
+import { KIT } from './rooms.js?v=18';
 const { std, mesh, box, cyl, paint } = KIT;
 const rnd = TX.rng(8888), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const glowMat = (c, i = 1.5, o = {}) => std(c, Object.assign({ emissive: c, emissiveIntensity: i, roughness: 0.4 }, o));

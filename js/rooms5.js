@@ -3,8 +3,8 @@
 // Built and painted in code like the other room files.
 import * as THREE from 'three';
 import * as TX from './tex.js';
-import { KIT } from './rooms.js?v=14';
-import { makeCastle } from './rooms1.js?v=17';
+import { KIT } from './rooms.js?v=18';
+import { makeCastle } from './rooms1.js?v=21';
 import { makeQuill } from './hall.js';
 const { std, mesh, box, cyl, paint, sign } = KIT;
 const rnd = TX.rng(5555), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -136,9 +136,9 @@ function common() {
   const ban = mesh(g, new THREE.PlaneGeometry(1.2, 3.0), std('#ffffff', { map: TX.banner('star'), transparent: true, alphaTest: 0.1 }), 2.9, 2.6, -R0 + 1.0, -0.55); ban.castShadow = false;
   // armchairs and a sofa round the fire
   const velvet = std('#4a2a6a', { roughness: 0.9 }), wood = std('#4a2e1a');
-  function armchair(x, z, ry) { const c = grp(g, x, 0, z); c.rotation.y = ry; box(c, 0.8, 0.4, 0.75, velvet, 0, 0.3, 0); box(c, 0.8, 0.75, 0.16, velvet, 0, 0.75, -0.32); for (const s of [-1, 1]) box(c, 0.14, 0.32, 0.75, velvet, s * 0.38, 0.58, 0); for (const s of [-1, 1]) for (const t of [-1, 1]) box(c, 0.06, 0.1, 0.06, wood, s * 0.33, 0.05, t * 0.3); return c; }
+  function armchair(x, z, ry) { const c = grp(g, x, 0, z); c.rotation.y = ry; box(c, 0.8, 0.4, 0.5, velvet, 0, 0.3, -0.125); box(c, 0.8, 0.75, 0.16, velvet, 0, 0.75, -0.32); for (const s of [-1, 1]) box(c, 0.14, 0.32, 0.5, velvet, s * 0.38, 0.58, -0.125); for (const s of [-1, 1]) for (const t of [-1, 1]) box(c, 0.06, 0.1, 0.06, wood, s * 0.33, 0.05, -0.125 + t * 0.2); return c; }
   armchair(-1.6, -2.4, 0.5); armchair(1.6, -2.4, -0.5);
-  const sofa = grp(g, 0, 0, 0.9); box(sofa, 2.2, 0.4, 0.8, velvet, 0, 0.3, 0); box(sofa, 2.2, 0.7, 0.18, velvet, 0, 0.72, 0.36); for (const s of [-1, 1]) box(sofa, 0.16, 0.3, 0.8, velvet, s * 1.1, 0.6, 0); sofa.rotation.y = 0;
+  const sofa = grp(g, 0, 0, 0.9); box(sofa, 2.2, 0.4, 0.55, velvet, 0, 0.3, 0.125); box(sofa, 2.2, 0.7, 0.18, velvet, 0, 0.72, 0.36); for (const s of [-1, 1]) box(sofa, 0.16, 0.3, 0.55, velvet, s * 1.1, 0.6, 0.125); sofa.rotation.y = 0;
   // a low table with cocoa
   box(g, 1.1, 0.06, 0.6, wood, 0, 0.42, -0.9); for (const s of [-1, 1]) for (const t of [-1, 1]) box(g, 0.05, 0.4, 0.05, wood, s * 0.48, 0.2, -0.9 + t * 0.24);
   for (let k = 0; k < 4; k++) { const m = cyl(g, 0.045, 0.04, 0.09, std(['#e8e0d0', '#c8b8e8', '#e8c8c0', '#c8e0d0'][k]), -0.36 + k * 0.24, 0.5, -0.9 + (k % 2 ? 0.08 : -0.08), 10); m.castShadow = false; }
@@ -171,8 +171,8 @@ function common() {
   const tick = (dt, t) => { flames.forEach(f => { f.scale.set(1, 0.85 + Math.sin(t * 9 + f.userData.ph) * 0.15 + Math.sin(t * 23 + f.userData.ph) * 0.06, 1); }); fireL.intensity = 5.4 + Math.sin(t * 11) * 0.5 + Math.sin(t * 17) * 0.4; };
   return {
     g, tick, board, doorSign,
-    // seated spots: [x, seatTop - 0.145, z, ry]; seat tops are 0.5
-    spots: { wren: [-1.55, 0.355, -2.3, 0.5], ada: [1.55, 0.355, -2.3, -0.5], theo: [-0.5, 0.355, 0.8, Math.PI], mibs: [0.5, 0.355, 0.8, Math.PI], cordelia: [0, 0, 3.6, Math.PI] },
+    // seated spots: [x, -, z, ry] = where the hips go; ch5 sitAt() uses the seat top, 0.5
+    spots: { wren: [-1.59, 0, -2.38, 0.5], ada: [1.59, 0, -2.38, -0.5], theo: [-0.5, 0, 0.86, Math.PI], mibs: [0.5, 0, 0.86, Math.PI], cordelia: [0, 0, 3.6, Math.PI] },
     shots: { open: [[0.3, 2.2, 3.9], [0, 1.0, -3.5]], fire: [[0.3, 1.1, -1.4], [0, 0.8, -4.6]], board: [[-2.9, 1.8, 0.5], [-R0, 1.8, 0.4]], friends: [[0.6, 1.3, -3.6], [-0.2, 0.95, 0.2]],
       wren: [[-0.7, 1.25, -1.3], [-1.6, 1.0, -2.35]], ada: [[0.7, 1.25, -1.3], [1.6, 1.0, -2.35]], sofa: [[0.1, 1.2, -1.2], [0, 0.95, 0.85]], door: [[0.0, 1.7, 1.6], [0, 2.5, R0]], window: [[-1.6, 1.8, 1.0], [-3.9, 2.0, 2.8]] },
   };

@@ -1,15 +1,16 @@
 // The Hall of Echoes preview (index.html#hall): Wren and her friends at the Inking feast, with spelling magic.
+import { seatOn } from './seat.js?v=18';
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall } from './hall.js';
 import { makeQuill } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
 import { INKS } from './tex.js';
-import { makeFX, makeSpellUI } from './spell.js?v=12';
+import { makeFX, makeSpellUI } from './spell.js?v=16';
 import { WORDS } from './block.js';
 const SEAT_OUT = 1.02, SEAT_Y = 0.36;
-import { makeVRMPerson } from './vrm.js?v=22';
-import { music } from './music.js?v=13';
+import { makeVRMPerson } from './vrm.js?v=26';
+import { music } from './music.js?v=17';
 music.cue('hall');
 
 const E = makeEngine(document.getElementById('c'));
@@ -25,8 +26,8 @@ const wren = await makeVRMPerson('assets/vrm/wren.vrm?v=2', { smile: 0.3 }); wre
 const friends = [];
 for (const [f, z, talk] of [['ada', 6.75, 1], ['mibs', 7.8, 0], ['theo', 8.85, 1], ['cordelia', 12.0, 0]]) {
   const p = await makeVRMPerson('assets/vrm/' + f + '.vrm?v=2', { smile: f === 'cordelia' ? 0.05 : 0.3 });
-  p.position.set(3.2 - SEAT_OUT, SEAT_Y, z); p.rotation.y = Math.PI / 2; p.userData.A.sit = 1; p.userData.A.talk = talk; p.name = f;
-  E.scene.add(p); friends.push(p);
+  p.position.set(3.2 - SEAT_OUT, SEAT_Y, z); p.rotation.y = Math.PI / 2; p.userData.A.talk = talk; p.name = f;
+  E.scene.add(p); seatOn(p, 2.24, z, 0.505, Math.PI / 2); friends.push(p);
 }
 E.kidMeshes.forEach(m => m.visible = false);
 

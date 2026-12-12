@@ -4,14 +4,15 @@
 // of black ink and hands her a letter Grandma Rosalind left for the next Keeper.
 // Part two (the train home) is home.js, on its own page so the iPad only ever holds one set of rooms.
 // Bee words in the dialogue are wrapped in <b class="bee"> so they show in their own colour.
+import { seatOn } from './seat.js?v=18';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_ADULT } from './story.js?v=23';
+import { makeStory, V3, wait, SIT_ADULT } from './story.js?v=27';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=13';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-end';
@@ -161,10 +162,11 @@ function sparks(at, col = '#ffe0a0', n = 24, spread = 2.5, rise = 2) {
 
 // ---------------------------------------------------------------- the cast
 const SEAT = { ada: 6.75, wren: 7.8, theo: 8.85, mibs: 9.9 }, BENCH_X = 3.2 - 1.02;
+const onBench = (p, z) => seatOn(p, 2.24, z, 0.505, Math.PI / 2);   // bench centre and top, from hall.js
 let toad = null, comma = null;
 async function atTable() {
-  for (const k of ['ada', 'theo', 'mibs']) { const p = await person(k, [BENCH_X, 0.36, SEAT[k]], Math.PI / 2, true, null, { ink: 'starlight' }); CAST[k] = { p }; }
-  wren.position.set(BENCH_X, 0.36, SEAT.wren); wren.rotation.y = Math.PI / 2; wren.userData.A.sit = 1;
+  for (const k of ['ada', 'theo', 'mibs']) { const p = await person(k, [BENCH_X, 0.36, SEAT[k]], Math.PI / 2, true, null, { ink: 'starlight' }); onBench(p, SEAT[k]); CAST[k] = { p }; }
+  onBench(wren, SEAT.wren);
   toad = makeToad(); toad.scale.setScalar(0.9); CAST.theo.p.userData.attach('head', toad, V3(0, 0.24, 0)); S.tickers.add(toad.tick); S.people.push(toad); CAST.reginald = { p: toad };
   CAST.cordelia = { p: await person('cordelia', [1.2, 0, 13.5], Math.PI, false, null, { ink: 'ember' }) };
 }
@@ -188,8 +190,7 @@ async function sceneCup() {
     enter('hall'); clearPeople(); S.quill.visible = true; exposure(1.05); hall.flare.amt = 0;
     await atTable();
     vale = await person('vale', [-1.0, 0.9, -23.5], 0.15); CAST.vale = { p: vale };
-    const seatY = 0.9 + 0.55 + 0.075 - SIT_ADULT;
-    ngale = await person('nightingale', [-2.2, seatY, -26.3], 0, true); CAST.nightingale = { p: ngale };
+    ngale = seatOn(await person('nightingale', [-2.2, 0.9, -26.3], 0, true), -2.2, -26.36, 1.725, 0);   // her chair on the dais CAST.nightingale = { p: ngale };
     cup = makeCup(); cup.scale.setScalar(0.8); cup.position.set(0, 1.82, -24.9); addThing(cup, hall.root);
     Object.assign(PTS, { ember: 412, tide: 380, moss: 365, star: 340 }); drawCup();
     shot('hallWide', true);

@@ -3,13 +3,14 @@
 // someone hexes her quill. Nightingale was staring and muttering, Cordelia was flying very close, and kind
 // Professor Ashgrove had his eyes shut, "worrying". That night, a letter goes missing from the common-room door.
 // Bee words in the dialogue are wrapped in <b class="bee"> so they show in their own colour.
+import { seatOn } from './seat.js?v=18';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=23';
-import { buildRooms5 } from './rooms5.js?v=8';
+import { makeStory, V3, wait } from './story.js?v=27';
+import { buildRooms5 } from './rooms5.js?v=10';
 import { makeToad, makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=13';
+import { music } from './music.js?v=17';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch5';
@@ -74,10 +75,11 @@ const save = n => { try { localStorage.setItem(KEY, JSON.stringify({ scene: n })
 
 // ---------------------------------------------------------------- little helpers
 const INK_OF = { theo: 'starlight', mibs: 'starlight', ada: 'starlight', cordelia: 'ember' };
-async function kid(id, spot, sit = false) { const [x, y, z, ry] = spot; const p = await person(id, [x, y, z], ry, sit, null, INK_OF[id] ? { ink: INK_OF[id] } : {}); CAST[id] = { p }; return p; }
+async function kid(id, spot, sit = false) { const [x, y, z, ry] = spot; const p = await person(id, [x, y, z], ry, sit, null, INK_OF[id] ? { ink: INK_OF[id] } : {}); if (sit) sitAt(p, spot); CAST[id] = { p }; return p; }
 async function grown(id, spot) { const [x, y, z, ry] = spot; const p = await person(id, [x, y, z], ry); CAST[id] = { p }; return p; }
 function standWren([x, y, z, ry]) { wren.position.set(x, y, z); wren.rotation.y = ry; wren.userData.A.sit = 0; }
-function seatWren([x, y, z, ry]) { wren.position.set(x, y, z); wren.rotation.y = ry; wren.userData.A.sit = 1; }
+const sitAt = (p, [x, , z, ry]) => seatOn(p, x, z, 0.5, ry);   // armchairs and sofa
+function seatWren(spot) { sitAt(wren, spot); }
 function toadOn(theo) { const t = makeToad(); t.scale.setScalar(0.9); const ry = theo.rotation.y; theo.rotation.y = 0; theo.updateMatrixWorld(true); theo.userData.attach('head', t, V3(0, 0.24, 0)); theo.rotation.y = ry; S.tickers.add(t.tick); S.people.push(t); CAST.reginald = { p: t }; return t; }
 function thing(obj, parent) { (parent || S.room.g).add(obj); S.people.push(obj); if (obj.tick) S.tickers.add(obj.tick); return obj; }
 function worldPos(o) { const v = new THREE.Vector3(); o.getWorldPosition(v); return v; }

@@ -9,10 +9,11 @@ const v = new THREE.Vector3();
 export function seatOn(p, x, z, top, ry, { thigh = null, back = 0.04 } = {}) {
   p.rotation.y = ry; p.userData.A.sit = 1;
   for (let k = 0; k < 4; k++) p.tick?.(0.4, k * 0.4);   // let the sitting pose blend all the way in before measuring
-  p.updateMatrixWorld(true);
+  p.updateWorldMatrix(true, true);
   const hips = []; p.traverse(b => { if (/^J_Bip_[LR]_UpperLeg$/.test(b.name)) hips.push(b); });
   if (hips.length < 2) return p;
   const h = new THREE.Vector3(); hips.forEach(b => h.add(b.getWorldPosition(v))); h.multiplyScalar(0.5);
+  if (p.parent) p.parent.worldToLocal(h);   // x, z and top are in the parent's space (a rocking boat, say)
   const r = thigh ?? 0.07;
   const tx = x - Math.sin(ry) * back, tz = z - Math.cos(ry) * back;
   p.position.x += tx - h.x; p.position.z += tz - h.z; p.position.y += top + r - h.y;
