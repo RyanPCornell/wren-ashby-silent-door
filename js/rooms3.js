@@ -378,4 +378,4 @@ function stairhall() {
 }
 
 export function buildRooms3() { return { spellcraft: spellcraft(), greenhouse: greenhouse(), grounds: grounds(), stairhall: stairhall() }; }
-export { daySky };
+export { daySky, stairhall };

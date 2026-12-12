@@ -211,3 +211,4 @@ function library() {
 }
 
 export function buildRooms4() { return { festival: festival(), library: library() }; }
+export { library };

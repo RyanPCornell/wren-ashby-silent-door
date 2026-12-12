@@ -430,8 +430,8 @@ function endCard() {
   let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem('wren1-spelled') || '{}')).length; } catch (e) {}
   score(false);
   $('end').querySelector('div').innerHTML = `<div class="kick">END OF CHAPTER 5</div><h2>Next: Missing Words</h2>
-    <p>Words are vanishing from Quillmoor, and the things they named are starting to fade. Margin the dragon knows where to look. Chapter 6 is still being built. You have spelled <b>${n}</b> bee words so far.</p>
-    <div class="btns"><a class="btn" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 5 again</button></div>`;
+    <p>Words are vanishing from Quillmoor, and the things they named are starting to fade. Margin the dragon knows where to look. You have spelled <b>${n}</b> bee words so far.</p>
+    <div class="btns"><a class="btn" href="#ch6">Begin Chapter 6</a><a class="btn ghost" href="#hall">Visit the Hall of Echoes</a><button class="btn ghost" id="again">Play Chapter 5 again</button></div>`;
   $('end').classList.add('show'); music.cue('theme');
   $('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
 }
