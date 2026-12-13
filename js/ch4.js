@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=31';
+import { makeStory, V3, wait } from './story.js?v=33';
 import { buildRooms4 } from './rooms4.js?v=8';
 import { makeToad, makeInkpup, makeDragon, makeBookGolem } from './creatures.js?v=2';
-import { music } from './music.js?v=21';
+import { music } from './music.js?v=23';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch4';

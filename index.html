@@ -121,7 +121,7 @@
   #panel .top .pill { white-space: nowrap; flex: none; }
   #goal small { display: inline; margin-left: 10px; font: 600 13px 'EB Garamond', serif; letter-spacing: .02em; color: #d8cfe8; opacity: .9; margin-top: 2px; text-transform: none; }
   body.chapter #spellOpen, body.chapter #closeP { display: none !important; }
-  body.asking #meter, body.asking #castBtn, body.asking [data-lv], body.asking #hear, body.asking #slow { display: none !important; }
+  body.asking #meter, body.asking #castBtn, body.asking #hear, body.asking #slow { display: none !important; }
   body.talking #trackBtn, body.spelling #trackBtn { display: none; }
   #title .pro { font: 600 20px 'Cinzel', serif; color: var(--gold); margin-bottom: 10px; } #title .pro i { font-family: 'EB Garamond', serif; font-size: 23px; color: #fff; }
   #title .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
@@ -185,7 +185,6 @@
     <button class="pill" id="hear">🔊 Hear it</button>
     <button class="pill" id="slow">🐢 Slowly</button>
     <span id="goal"></span><span class="grow"></span>
-    <button class="pill on" data-lv="0">Mix</button><button class="pill" data-lv="1">One</button><button class="pill" data-lv="2">Two</button><button class="pill" data-lv="3">Three</button>
     <button id="castBtn" disabled>Cast!</button>
     <button class="pill" id="closeP" aria-label="Close">✕</button>
   </div>
@@ -227,6 +226,6 @@
   <p>A steam train that runs on spelled words is waiting at the old town library. You have spelled <b id="endWords">0</b> bee words so far.</p>
   <div class="btns"><a class="btn" href="#ch1">Begin Chapter 1</a><button class="btn ghost" id="again">Play the Prologue again</button></div>
 </div></div>
-<script type="module" src="js/main.js?v=143"></script>
+<script type="module" src="js/main.js?v=145"></script>
 </body>
 </html>

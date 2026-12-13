@@ -6,14 +6,14 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { seatOn } from './seat.js?v=22';
-import { holdBook, makeBackpack } from './trainprops.js?v=9';
-import { makeStory, V3, wait } from './story.js?v=31';
-import { platformRoom, compartmentRoom } from './rooms1.js?v=26';
-import { bedroomRoom } from './rooms.js?v=23';
+import { seatOn } from './seat.js?v=24';
+import { holdBook, makeBackpack } from './trainprops.js?v=11';
+import { makeStory, V3, wait } from './story.js?v=33';
+import { platformRoom, compartmentRoom } from './rooms1.js?v=28';
+import { bedroomRoom } from './rooms.js?v=25';
 import { makeToad, makeInkpup, makeSloth, makeSnackCart } from './creatures.js?v=2';
 import { makeCat } from './props.js?v=1';
-import { music } from './music.js?v=21';
+import { music } from './music.js?v=23';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-home';
@@ -254,7 +254,7 @@ async function sceneMorning() {
 function endCard() {
   let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem('wren1-spelled') || '{}')).length; } catch (e) {}
   $('end').querySelector('div').innerHTML = `<div class="kick">THE END OF BOOK ONE</div><h2>Wren Ashby and the Silent Door</h2>
-    <p>You spelled <b>${n}</b> bee words on the way. Wren, Theo, Mibs, Ada, Cordelia and Comma will be back in <b>Book Two: Wren Ashby and the Memory Door</b>.</p>
+    <p>${n >= 400 ? 'You spelled <b>all 400</b> bee words in this book. Every single one!' : `You spelled <b>${n}</b> of the 400 bee words in this book. Read it again to find the rest!`} Wren, Theo, Mibs, Ada, Cordelia and Comma will be back in <b>Book Two: Wren Ashby and the Memory Door</b>.</p>
     <div class="btns"><a class="btn" href="#hall">Visit the Hall of Echoes</a><a class="btn ghost" href="#prologue">Read it again from the Prologue</a><button class="btn ghost" id="again">Play this part again</button></div>`;
   $('end').classList.add('show'); music.cue('farewell');
   $('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };

@@ -2,15 +2,15 @@
 // The first-years walk into the Hall of Echoes under a ceiling of real stars. Wren spells a constellation into the
 // ceiling, then each first-year writes their name with the Founders' Quill and the ink turns their house color.
 // Wren's ink turns black, the Hall of Echoes goes silent, and only a Blaze wakes it into Starlight. Then the feast.
-import { seatOn } from './seat.js?v=22';
+import { seatOn } from './seat.js?v=24';
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=31';
+import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=33';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=21';
+import { music } from './music.js?v=23';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch2';
@@ -275,7 +275,7 @@ async function sceneEnter() {
     ['quibble', 'First, a tradition! Every new class gives the Hall one thing before the Inking: a constellation of its very own.', { shot: 'quibble' }],
     ['quibble', 'A word spelled in here echoes all the way up. Spell it well, and it stays there as a star. And I am told that one of you spells rather well. Miss Ashby?'],
     ['wren', 'Me?', { shot: 'wren', face: ['wren', { surprised: 0.8, happy: 0 }] }],
-    ['quibble', 'Six words, Miss Ashby, and six new stars. No casting needed. Just spell them true.', { shot: 'quibble' }],
+    ['quibble', 'Six new stars, Miss Ashby. No casting needed. Just spell every word true, and up they will go.', { shot: 'quibble' }],
   ]);
   wren.userData.A.face = null;
   await walkTo(wren, 0, -15.2, 0.9); await turnTo(wren, 0);

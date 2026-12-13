@@ -3,15 +3,15 @@
 // Glasshouse (a whisperbloom that learns her name), a disastrous first Quillcraft flight that ends in a
 // haystack, Beastlore with the inkpups (one of them chooses Wren), and an evening exploring the Grand
 // Staircase on foot: people to talk to, three side quests, and a door on the third floor with no handle.
-import { seatOn } from './seat.js?v=22';
+import { seatOn } from './seat.js?v=24';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=31';
+import { makeStory, V3, wait } from './story.js?v=33';
 import { buildRooms3, makeKnight } from './rooms3.js?v=13';
 import { makeToad, makeInkpup, makeSnickerwing } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=21';
+import { music } from './music.js?v=23';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch3';
@@ -210,7 +210,7 @@ async function sceneGreenwords() {
     [null, '<b>SNAP.</b>', { shot: 'snap' }],
     ['mibs', 'He LIKES me!', { shot: 'mibs', face: ['mibs', { happy: 1, surprised: 0.4 }] }],
     ['fern', 'He likes your <i>fingers</i>, dear. That is not quite the same thing.', { shot: 'fern' }],
-    ['fern', 'Today, each of you will wake a whisperbloom. Every word you spell gives it a little more courage. Six good words, and it will flower.'],
+    ['fern', 'Today, each of you will wake a whisperbloom. Every word you spell gives it a little more courage. Keep going, and it will flower.'],
     ['fern', 'Miss Ashby, would you start us off? Nice and steady.'],
   ]);
   mibs.userData.A.face = null;
@@ -367,7 +367,7 @@ async function sceneBeastlore() {
   await talk([
     ['brack', '...noise. Oh, bother.', { shot: 'brack' }],
     ['mibs', 'They’re EVERYWHERE! This is the best day of my LIFE!', { shot: [[10.3, 1.25, 2.6], [10.0, 1.05, 1.4]], face: ['mibs', { happy: 1 }] }],
-    ['brack', 'Inkpups come running to the sound of a good word. Call them back, Wren. One word for each pup!', { shot: 'brack' }],
+    ['brack', 'Inkpups come running to the sound of a good word. Call them back, Wren. Spell till every pup is home!', { shot: 'brack' }],
   ]);
   CAST.mibs.p.userData.A.face = null;
   // each word calls one pup to sit in a row in front of Wren
@@ -377,7 +377,7 @@ async function sceneBeastlore() {
   // the smallest one keeps going, right up to Wren's shoe
   goals[5] = wren.position.clone().add(V3(Math.sin(wren.rotation.y) * 0.25, 0.05, Math.cos(wren.rotation.y) * 0.25)); await wait(1.2);
   await talk([
-    ['brack', 'Six words, six pups. Lovely work. And would you look at that.', { shot: 'brack' }],
+    ['brack', 'Six pups, all home. Lovely work. And would you look at that.', { shot: 'brack' }],
     [null, 'The smallest inkpup had not sat down with the others. She was sitting on Wren’s shoe, wagging a tail made of ink.', { shot: [[11.7, 0.75, 3.0], [11.65, 0.2, 1.85]] }],
     ['brack', 'She’s chosen you. An inkpup only does that once in a blue moon. What will you call her?', { shot: 'brack' }],
     ['wren', 'Comma. Because whenever she’s around, I’ll want to stop and look at her.', { shot: [[11.75, 1.2, 2.9], [11.6, 1.0, 1.6]], face: ['wren', { happy: 1 }] }],

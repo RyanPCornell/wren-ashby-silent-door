@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeVRMPerson } from './vrm.js?v=30';
-import { makeSpellUI } from './spell.js?v=20';
+import { makeVRMPerson } from './vrm.js?v=32';
+import { makeSpellUI } from './spell.js?v=22';
 import { WORDS } from './block.js';
 import { makeQuill } from './hall.js';
 import { makeInkpup } from './creatures.js?v=2';
-import { music } from './music.js?v=21';
+import { music } from './music.js?v=23';
 
 const $ = id => document.getElementById(id);
 document.body.classList.add('cover'); $('hud').classList.add('hide');

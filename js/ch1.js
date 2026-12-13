@@ -4,13 +4,13 @@
 // and crosses Lake Inkwell by lantern-boat to see Quillmoor for the first time.
 import * as THREE from 'three';
 import { makeEngine } from './engine.js';
-import { seatOn } from './seat.js?v=22';
-import { holdBook, makeBackpack } from './trainprops.js?v=9';
-import { makeStory, V3, wait } from './story.js?v=31';
-import { buildRooms1 } from './rooms1.js?v=25';
+import { seatOn } from './seat.js?v=24';
+import { holdBook, makeBackpack } from './trainprops.js?v=11';
+import { makeStory, V3, wait } from './story.js?v=33';
+import { buildRooms1 } from './rooms1.js?v=27';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale, makeStagBeetle } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
-import { music } from './music.js?v=21';
+import { music } from './music.js?v=23';
 
 const $ = id => document.getElementById(id);
 const KEY = 'wren1-ch1';
@@ -91,7 +91,7 @@ async function sceneLibrary() {
   await talk([
     ['mom', 'Mom’s quill. Oh. It still remembers her. Look how it glows for you.', { shot: 'group' }],
     ['wren', 'It’s warm. Like it’s happy to see me.', { shot: 'wren' }],
-    ['librarian', 'Spell four words in a row, then press <b>Cast!</b> Or keep going, if you’re feeling brave. Light the lantern over that door.', { shot: 'librarian' }],
+    ['librarian', 'Warm up your magic first. Then spell four words in a row and press <b>Cast!</b> Or keep going, if you’re feeling brave. Light the lantern over that door.', { shot: 'librarian' }],
   ]);
   wren.userData.A.face = null;
   await castSpell(4, 'Light the door lantern', { onCast: (n, T, ok) => { if (!ok) return; setTimeout(() => { shot('door', false, 1.2); tween(2.4, k => { D.appear = k; }); setTimeout(() => tween(1.2, k => { D.lit = k; }), 1500); }, 600); } });

@@ -1,8 +1,8 @@
 // The Home / Chapters / Settings buttons, on every page (main.js loads this before the page itself).
 //   Home      back to the cover (asks first in the middle of a scene; progress is saved scene by scene)
 //   Chapters  every part of the book, with a tick when it has been finished
-//   Settings  music, sound effects, word voice, peek time, word level, text size, start this part over, reset everything
-// Settings live in localStorage: wren1-music, wren1-musicvol, wren1-sfx, wren1-voice, wren1-peek, wren1-level, wren1-text.
+//   Settings  music, sound effects, word voice, peek time, text size, start this part over, reset everything
+// Settings live in localStorage: wren1-music, wren1-musicvol, wren1-sfx, wren1-voice, wren1-peek, wren1-text.
 // Other modules read them through window.__SET, so this file has no imports.
 const PARTS = [   // hash, label, title, save key, number of scenes
   ['#prologue', 'Prologue', 'The Ten-Word Trouble', 'wren1-progress', 4],
@@ -101,7 +101,6 @@ const ROWS = [
   ['Sound effects', '', () => SET.sfx, v => { SET.sfx = v; put('wren1-sfx', v); buses.forEach(b => { b.gain.value = v; }); }, [['Off', 0], ['Soft', 0.4], ['Full', 1]]],
   ['Word voice', 'How fast new words are read aloud', () => SET.voice, v => { SET.voice = v; put('wren1-voice', v); }, [['Slower', 0.75], ['Normal', 1]]],
   ['Look at the word', 'How long a new word stays on the screen', () => SET.peek, v => { SET.peek = v; put('wren1-peek', v); }, [['Normal', 1], ['Longer', 1.8]]],
-  ['Spelling words', 'Mix uses the whole bee list', () => +get('wren1-level', 0), v => { put('wren1-level', v); dispatchEvent(new CustomEvent('wren-level', { detail: v })); }, [['Mix', 0], ['One', 1], ['Two', 2], ['Three', 3]]],
   ['Story text', '', () => +get('wren1-text', 0), v => { put('wren1-text', v); document.body.classList.toggle('bigtext', !!v); }, [['Normal', 0], ['Larger', 1]]],
 ];
 document.body.classList.toggle('bigtext', get('wren1-text', '0') === '1');
@@ -118,7 +117,7 @@ $('mSet').onclick = () => {
 };
 
 // a brand-new reader: forget every spelled word and all progress, keep the sound and text settings
-const KEEP = ['wren1-music', 'wren1-musicvol', 'wren1-sfx', 'wren1-voice', 'wren1-peek', 'wren1-level', 'wren1-text'];
+const KEEP = ['wren1-music', 'wren1-musicvol', 'wren1-sfx', 'wren1-voice', 'wren1-peek', 'wren1-text'];
 function askReset() {
   let n = 0; try { n = Object.keys(JSON.parse(get('wren1-spelled', '{}'))).length; } catch (e) {}
   open(`${head('Reset the whole book?')}<p>This erases ${n ? `all <b>${n}</b> word${n === 1 ? '' : 's'} in the Word Tracker` : 'the Word Tracker'} and the progress in every chapter, and starts again from the very beginning. It can’t be undone. Ask a grown-up if you’re not sure!</p>

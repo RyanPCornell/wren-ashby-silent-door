@@ -111,31 +111,55 @@ export function makeFX(E, hall, getHero) {
   return { cast, fizzle, trail, update, state };
 }
 
+// Every spelling round after the Prologue, in story order, by its label. share() uses this to spread the 400 words over
+// the whole book. If a round is added, renamed or removed in a chapter, change it here too.
+export const ROUNDS = [
+  'Light the door lantern', 'Light the lamps', 'Blaze the lantern',                                   // Chapter 1
+  'Stars for the ceiling', 'Wake the ink', 'Call the dessert',                                        // 2
+  'Float the tea set', 'Grow the whisperbloom', 'Steady the quill!', 'Call the inkpups back', 'Find the spectacles', 'Shoo the snickerwings',   // 3
+  'Send up the lanterns', 'Shield!', 'Strike the binding book', 'Unbind the golem!',                  // 4
+  'Light the Starlight hoops', 'Shoot for the hoop!', 'Break the hex!', 'Win the match!',             // 5
+  'Hold the staircase!', 'Light up what Margin found',                                                // 6
+  'Light the way!', 'Wake the snickerwings', 'Break the cage of crossed-out letters!',                // 7
+  'Open the Silent Door!', 'Wake the stone tortoises', 'Keep the Light!',                             // 8
+  'Light the last feast!', 'Fold the letter-birds',                                                   // the Ending
+];
+
 // ------------------------------------------------------------------ the HTML spelling panel + meter
 export function makeSpellUI(WORDS, fx, onCast) {
   const $ = id => document.getElementById(id);
   const pool = [...WORDS.one.map(w => [w, 1]), ...WORDS.two.map(w => [w, 2]), ...WORDS.three.map(w => [w, 3])];
-  // level 0 = Mix (the default): any word from the whole block, favouring ones never spelled, so finishing the book
-  // covers One, Two and Three Bee words alike. 1/2/3 = practise one level. The choice is remembered (wren1-level).
-  let level = 0; try { const v = localStorage.getItem('wren1-level'); if (v !== null && [0, 1, 2, 3].includes(+v)) level = +v; } catch (e) {}
   let word = null, typed = '', chain = 0, spelled = [], busy = false;
   // Practice mode (the Prologue): no casting yet. Every correct word counts toward a goal, and a miss never resets it.
-  let PR = null;   // { n, goal, label, onCorrect(n, word), onDone() }
+  let PR = null;   // { n, goal, steps, label, onCorrect(step, word), onDone() }: `steps` story moments spread over `goal` words
   // Challenge mode (the chapters): cast a spell of at least `need` words. Weaker casts still go off, then she tries again.
-  let CH = null;   // { need, label, res, onWeak(n), onCast(n) }
+  // A warm-up comes first: `warm` words that don't have to be in a row (w = how many so far).
+  let CH = null;   // { need, warm, w, label, res, onWeak(n), onCast(n) }
   // Ask mode: spell one exact answer (a ticket, a password). Not a bee word, so it isn't spoken or recorded.
   let AS = null;   // { target, label, hint, res, tries }
   // ---- Word Tracker: every word spelled correctly is saved on this device (key wren1-spelled)
   const KEY = 'wren1-spelled'; let book = {}; try { book = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { book = {}; }
   function record(w) { const r = book[w] || { n: 0, first: new Date().toISOString().slice(0, 10) }; r.n++; book[w] = r; try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) {} drawTracker(); }
   function drawTracker() {
-    const total = pool.length, got = pool.filter(p => book[p[0]]).length; $('trackN').textContent = `${got} / ${total}`;
+    $('trackN').textContent = `${got()} / ${pool.length}`;
     $('trackList').innerHTML = [['One Bee', 1], ['Two Bee', 2], ['Three Bee', 3]].map(([nm, lv]) => { const ws = pool.filter(p => p[1] === lv).map(p => p[0]), n = ws.filter(w => book[w]).length;
       return `<h3>${nm} <span>${n} / ${ws.length}</span></h3><div class="words">${ws.map(w => book[w] ? `<span class="w got">${w}</span>` : `<span class="w">${'\u2022'.repeat(Math.min(w.length, 10))}</span>`).join('')}</div>`; }).join('');
   }
   const notch = $('vial').querySelectorAll('.notch');
-  const inLv = p => level === 0 || p[1] === level;
-  function pick() { let opts = pool.filter(p => inLv(p) && !spelled.includes(p[0]) && !book[p[0]]); if (!opts.length) opts = pool.filter(p => inLv(p) && !spelled.includes(p[0])); if (!opts.length) opts = pool.filter(inLv); word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; peekStart(); say(word); }
+  // Always a mix of One, Two and Three Bee words. No word comes back until all 400 have been spelled; after that, the
+  // ones spelled least often come first. (A missed word hasn't been spelled, so it returns, just not straight away.)
+  const got = () => pool.filter(p => book[p[0]]).length;
+  function pick() {
+    const times = p => (book[p[0]] ? book[p[0]].n : 0), low = Math.min(...pool.map(times)); let opts = pool.filter(p => times(p) === low);
+    if (opts.length > 1) opts = opts.filter(p => p[0] !== word);
+    word = opts[Math.floor(Math.random() * opts.length)][0]; typed = ''; peekStart(); say(word);
+  }
+  // How many words a story round asks for: an even share of the words still left, over the rounds still to come, so a
+  // reader who finishes the book has spelled all 400. Never fewer than the story needs; capped for readers who skip ahead.
+  function share(label, need) {
+    const i = ROUNDS.indexOf(label); if (i < 0) return need;   // the Prologue is always ten words; the Hall is free play
+    const left = ROUNDS.length - i; return Math.max(need, Math.min(left === 1 ? 30 : 18, Math.ceil((pool.length - got()) / left)));
+  }
   // Peek: show the whole word for a few seconds so it can be studied, then hide it and spell it from memory.
   // Typing a letter ends the peek early.
   let peeking = false, peekT = 0;
@@ -150,6 +174,11 @@ export function makeSpellUI(WORDS, fx, onCast) {
     $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${peeking ? ch : (typed[i] || '')}</span>` : `<span class="gap">${ch}</span>`).join('');
     if (PR) { $('goal').innerHTML = `${PR.label}<small>${PR.n} / ${PR.goal} words</small>`; return; }
     if (AS) { $('goal').textContent = AS.label; return; }
+    if (warming()) {
+      const more = CH.warm - CH.w; $('goal').innerHTML = `Warm up your magic<small>${CH.w} / ${CH.warm} words · a miss won’t hurt</small>`;
+      $('chainN').textContent = CH.w; $('tierName').textContent = more ? `${more} more, then cast` : 'Ready to cast!'; $('castBtn').classList.remove('ready'); $('castBtn').disabled = true;
+      $('fill').style.height = CH.w / CH.warm * 100 + '%'; $('fill').style.background = 'linear-gradient(to top,#4a6ab8,#a8d0ff)'; notch.forEach(n => n.classList.remove('lit')); document.querySelectorAll('.tierTag').forEach(t => t.classList.remove('lit')); return;
+    }
     if (CH) $('goal').innerHTML = `${CH.label.replace(/[!.:]+$/, '')}<small>${tierFor(CH.need).name} · ${CH.need}+ words</small>`;
     $('chainN').textContent = chain; $('castBtn').classList.toggle('ready', chain >= 4); $('castBtn').disabled = chain < 4 || busy;
     const T = tierFor(chain); const need = CH ? CH.need : 4; $('tierName').textContent = (T && chain >= need) ? T.name : chain ? `${need - chain} more to cast` : `Spell ${need} words to cast`;
@@ -157,6 +186,7 @@ export function makeSpellUI(WORDS, fx, onCast) {
     notch.forEach((n, i) => n.classList.toggle('lit', i < chain));
     document.querySelectorAll('.tierTag').forEach(t => t.classList.toggle('lit', chain >= +t.dataset.at));
   }
+  function warming() { return !!CH && CH.w < CH.warm; }
   function letterCount() { return word.replace(/[^a-z]/gi, '').length; }
   function key(k) {
     if (busy || !word) return;
@@ -175,7 +205,8 @@ export function makeSpellUI(WORDS, fx, onCast) {
       return;
     }
     if (PR && typed.toLowerCase() === target) {
-      PR.n++; spelled.push(word); record(word); SFX.step(Math.min(PR.n, 10)); PR.onCorrect && PR.onCorrect(PR.n, word);
+      const was = Math.floor(PR.n * PR.steps / PR.goal); PR.n++; spelled.push(word); record(word); SFX.step((PR.n - 1) % 10 + 1);
+      const step = Math.floor(PR.n * PR.steps / PR.goal); if (step > was && PR.onCorrect) PR.onCorrect(step, word);
       $('slots').classList.add('good'); busy = true; draw();
       setTimeout(() => { $('slots').classList.remove('good'); busy = false; if (PR.n >= PR.goal) { const done = PR.onDone; PR = null; word = null; $('panel').classList.add('closed'); done && done(); } else pick(); }, 650);
       return;
@@ -183,6 +214,14 @@ export function makeSpellUI(WORDS, fx, onCast) {
     if (PR) {
       SFX.miss(); busy = true; $('reveal').innerHTML = `It's spelled <b>${word}</b>`; $('slots').classList.add('bad'); PR.onMiss && PR.onMiss(word);
       setTimeout(() => { $('slots').classList.remove('bad'); $('reveal').textContent = ''; busy = false; pick(); }, 2100);
+      return;
+    }
+    if (warming()) {
+      const ok = typed.toLowerCase() === target; busy = true;
+      if (ok) { CH.w++; spelled.push(word); record(word); SFX.step(Math.min(CH.w, 10)); fx.trail('#b8a8ff'); } else { SFX.miss(); $('reveal').innerHTML = `It's spelled <b>${word}</b>`; }
+      $('slots').classList.add(ok ? 'good' : 'bad');
+      const ready = ok && CH.w >= CH.warm; if (ready) { $('chainN').textContent = CH.w; $('goal').innerHTML = `Now cast!<small>${CH.need} words in a row</small>`; $('tierName').textContent = 'Ready to cast!'; $('fill').style.height = '100%'; $('reveal').innerHTML = `Your magic is warm. Now spell <b>${CH.need}</b> in a row!`; } else draw();
+      setTimeout(() => { $('slots').classList.remove('good', 'bad'); $('reveal').textContent = ''; busy = false; pick(); }, ready ? 2000 : ok ? 650 : 2100);
       return;
     }
     if (typed.toLowerCase() === target) {
@@ -212,17 +251,13 @@ export function makeSpellUI(WORDS, fx, onCast) {
   $('kb').addEventListener('pointerdown', e => { const b = e.target.closest('.k'); if (!b) return; e.preventDefault(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 120); key(b.dataset.k); });
   addEventListener('keydown', e => { if ($('panel').classList.contains('closed')) return; if (/^[a-z]$/i.test(e.key)) key(e.key.toLowerCase()); else if (e.key === 'Backspace') key('back'); else if (e.key === 'Enter') key('enter'); });
   $('hear').onclick = () => !AS && say(word); $('slow').onclick = () => !AS && say(word, 0.5);
-  $('castBtn').onclick = () => { if (chain >= 4 && !busy) doCast(); };
-  const lvButtons = () => document.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', +x.dataset.lv === level));
-  lvButtons();
-  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = +b.dataset.lv; try { localStorage.setItem('wren1-level', String(level)); } catch (e) {} lvButtons(); pick(); });
-  addEventListener('wren-level', e => { level = e.detail; lvButtons(); });   // from Settings: applies from the next word
+  $('castBtn').onclick = () => { if (chain >= 4 && !busy && !warming()) doCast(); };
   $('trackBtn').onclick = () => { drawTracker(); $('tracker').classList.add('show'); };
   $('trackClose').onclick = () => $('tracker').classList.remove('show');
   drawTracker();
   // practice(goal, label) resolves once `goal` words have been spelled correctly
-  function challenge(need, label, hooks = {}) { return new Promise(res => { CH = Object.assign({ need, label }, hooks, { res }); chain = 0; word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
+  function challenge(need, label, hooks = {}) { return new Promise(res => { CH = Object.assign({ need, label }, hooks, { res, w: 0, warm: share(label, need) - need }); chain = 0; word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
   function ask(target, label, hint) { return new Promise(res => { AS = { target, label, hint: hint || (() => 'Not quite. Try again!'), res, tries: 0 }; word = target; typed = ''; $('reveal').textContent = ''; $('panel').classList.remove('closed', 'away'); draw(); }); }
-  function practice(goal, label, hooks = {}) { return new Promise(res => { PR = Object.assign({ n: 0, goal, label }, hooks, { onDone: res }); word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
-  return { practice, challenge, ask, open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain }) , _key: key };
+  function practice(goal, label, hooks = {}) { return new Promise(res => { PR = Object.assign({ n: 0, goal: share(label, goal), steps: goal, label }, hooks, { onDone: res }); word = null; $('panel').classList.remove('closed', 'away'); pick(); }); }
+  return { practice, challenge, ask, open() { $('trackBtn').classList.add('hide'); $('panel').classList.remove('closed'); if (!word) pick(); else say(word); draw(); }, close() { $('panel').classList.add('closed'); $('trackBtn').classList.remove('hide'); }, get chain() { return chain; }, _state: () => ({ word, typed, chain, busy, warm: CH && CH.warm - CH.w, n: PR && PR.n, goal: PR && PR.goal }) , _key: key };
 }
