@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=33';
+import { makeStory, V3, wait } from './story.js?v=34';
 import { stairhall } from './rooms3.js?v=14';
 import { vault } from './rooms8.js?v=8';
 import { makeToad, makeInkpup } from './creatures.js?v=2';

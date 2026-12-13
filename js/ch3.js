@@ -7,7 +7,7 @@ import { seatOn } from './seat.js?v=24';
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=33';
+import { makeStory, V3, wait } from './story.js?v=34';
 import { buildRooms3, makeKnight } from './rooms3.js?v=13';
 import { makeToad, makeInkpup, makeSnickerwing } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';

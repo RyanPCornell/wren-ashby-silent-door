@@ -71,15 +71,20 @@ function tint(p, hex, test = /Tops|Tie|Onepiece/) {
     mats.forEach(mt => { if (!test.test(mt.name) || !mt.map) return; const t = recolor(mt.map, hex); if (t) { mt.map = t; if (mt.shadeMultiplyTexture) mt.shadeMultiplyTexture = t; mt.needsUpdate = true; } });
   });
 }
+// see-through, but only as far as his clothes: each layer writes depth and the clothes are drawn first, so the plain model
+// underneath them never shows
 function ghostly(p) {
+  const layer = n => /Tops|Onepiece|Accessory/.test(n) ? 2 : /Bottoms|Shoes/.test(n) ? 3 : /Hair/i.test(n) ? 3 : /Body/.test(n) ? 4 : /Face_00_SKIN/.test(n) ? 4 : /Highlight/.test(n) ? 7 : /Iris/.test(n) ? 6 : /EyeWhite/.test(n) ? 5 : 8;
   p.userData.model.traverse(m => {
     if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material];
     mats.forEach(mt => {
-      mt.transparent = true; mt.depthWrite = false; mt.opacity = 0.55; if (mt.uniforms?.opacity) mt.uniforms.opacity.value = 0.55;
-      if (mt.color) mt.color.multiply(new THREE.Color('#bfe0ff')); if (mt.emissive) mt.emissive.set('#3a6a9a');
+      if (mt.isOutline) { mt.visible = false; return; }
+      const solid = layer(mt.name) <= 4;
+      mt.transparent = true; mt.depthWrite = solid; mt.opacity = 0.62; if (mt.uniforms?.opacity) mt.uniforms.opacity.value = 0.62;
+      if (mt.color) mt.color.multiply(new THREE.Color('#bfe0ff')); if (mt.shadeColorFactor) mt.shadeColorFactor.multiply(new THREE.Color('#9fc4ea')); if (mt.emissive) mt.emissive.set('#2e567e');
       mt.needsUpdate = true;
     });
-    m.castShadow = false; m.renderOrder = 2;
+    m.castShadow = false; m.renderOrder = layer(mats[0].name);
   });
 }
 

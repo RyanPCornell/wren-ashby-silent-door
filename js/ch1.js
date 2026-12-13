@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { seatOn } from './seat.js?v=24';
 import { holdBook, makeBackpack } from './trainprops.js?v=11';
-import { makeStory, V3, wait } from './story.js?v=33';
+import { makeStory, V3, wait } from './story.js?v=34';
 import { buildRooms1 } from './rooms1.js?v=27';
 import { makeToad, makeSloth, makeSnackCart, makePuddleWhale, makeStagBeetle } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';

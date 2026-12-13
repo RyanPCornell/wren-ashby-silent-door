@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=33';
+import { makeStory, V3, wait } from './story.js?v=34';
 import { forest } from './rooms7.js?v=6';
 import { makeLantern } from './rooms1.js?v=27';
 import { makeToad, makeInkpup, makeSnickerwing, makeGlimmerfox } from './creatures.js?v=2';
@@ -147,8 +147,11 @@ document.body.appendChild(vig);
 function memory(on) { const c = $('c'); c.style.transition = 'filter 1.6s'; c.style.filter = on ? 'grayscale(0.7) sepia(0.15) hue-rotate(185deg) brightness(1.12) contrast(1.0)' : ''; vig.style.opacity = on ? 1 : 0;
   tween(1.6, k => { const q = on ? k : 1 - k; FOG.color.set('#0a1222').lerp(new THREE.Color('#6a7a98'), q); FOG.density = 0.048 - q * 0.02; }); }
 // Grandma Rosalind, as a memory: pale silver, a little see-through
-function silvery(p, op = 0.86) { p.userData.model.traverse(m => { if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => {
-  mt.transparent = true; mt.opacity = op; if (mt.uniforms?.opacity) mt.uniforms.opacity.value = op; if (mt.color) mt.color.multiply(new THREE.Color('#e4ecff')); if (mt.emissive) mt.emissive.set('#141c2c'); mt.needsUpdate = true; }); m.castShadow = false; }); }
+function silvery(p, op = 0.86) { // clothes first, then hair, then skin: otherwise the bare body model shows through her clothes while she fades
+  const layer = n => /Tops|Onepiece|Accessory/.test(n) ? 2 : /Bottoms|Shoes/.test(n) ? 3 : /Hair/i.test(n) ? 3 : /Body|Face_00_SKIN/.test(n) ? 4 : /Highlight/.test(n) ? 7 : /Iris/.test(n) ? 6 : /EyeWhite/.test(n) ? 5 : 8;
+  p.userData.model.traverse(m => { if (!m.isMesh) return; const mats = Array.isArray(m.material) ? m.material : [m.material]; mats.forEach(mt => {
+    if (mt.isOutline) { mt.visible = false; return; }
+    mt.transparent = true; mt.depthWrite = layer(mt.name) <= 4; mt.opacity = op; if (mt.uniforms?.opacity) mt.uniforms.opacity.value = op; if (mt.color) mt.color.multiply(new THREE.Color('#e4ecff')); if (mt.emissive) mt.emissive.set('#141c2c'); mt.needsUpdate = true; }); m.castShadow = false; m.renderOrder = layer(mats[0].name); }); }
 function fadePerson(p, from, to, dur) { const mats = []; p.userData.model.traverse(m => { if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(mt => mats.push(mt)); });
   return tween(dur, k => { const o = from + (to - from) * k; mats.forEach(mt => { mt.opacity = o; if (mt.uniforms?.opacity) mt.uniforms.opacity.value = o; }); }); }
 
