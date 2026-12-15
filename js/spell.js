@@ -169,9 +169,11 @@ export function makeSpellUI(WORDS, fx, onCast) {
     peekT = setTimeout(peekEnd, ms);
   }
   function peekEnd() { if (!peeking) return; peeking = false; clearTimeout(peekT); $('slots').classList.remove('peek'); if ($('reveal').querySelector('.peekBar')) $('reveal').textContent = ''; if (word) draw(); }
+  // a letter is anything whose plain form is a to z: the c in limaçon is typed as c, the e in château as e
+  const base = ch => ch.normalize('NFD')[0], isLetter = ch => /[a-z]/i.test(base(ch)), letters = w => [...w].filter(isLetter).map(base).join('');
   function draw() {
     const shown = word.replace(/[^a-z]/gi, ' ');
-    $('slots').innerHTML = [...word].map((ch, i) => /[a-z]/i.test(ch) ? `<span class="slot ${i < typed.length ? 'on' : ''}">${peeking ? ch : (typed[i] || '')}</span>` : `<span class="gap">${ch}</span>`).join('');
+    let j = 0; $('slots').innerHTML = [...word].map(ch => { if (!isLetter(ch)) return `<span class="gap">${ch === ' ' ? ' ' : ch}</span>`; const i = j++; return `<span class="slot ${i < typed.length ? 'on' : ''}">${peeking ? ch : (typed[i] || '')}</span>`; }).join('');
     if (PR) { $('goal').innerHTML = `${PR.label}<small>${PR.n} / ${PR.goal} words</small>`; return; }
     if (AS) { $('goal').textContent = AS.label; return; }
     if (warming()) {
@@ -187,18 +189,18 @@ export function makeSpellUI(WORDS, fx, onCast) {
     document.querySelectorAll('.tierTag').forEach(t => t.classList.toggle('lit', chain >= +t.dataset.at));
   }
   function warming() { return !!CH && CH.w < CH.warm; }
-  function letterCount() { return word.replace(/[^a-z]/gi, '').length; }
+  function letterCount() { return letters(word).length; }
   function key(k) {
     if (busy || !word) return;
     if (peeking) { peekEnd(); if (k === 'back' || k === 'enter') return; }
     if (k === 'back') { typed = typed.slice(0, -1); draw(); return; }
     if (k === 'enter') { if (typed.length) submit(); return; }
     // skip over spaces/hyphens in the target automatically
-    let target = word.replace(/[^a-z]/gi, '');
+    let target = letters(word);
     if (typed.length >= target.length) return; typed += k; draw();
   }
   function submit() {
-    const target = word.replace(/[^a-z]/gi, '').toLowerCase();
+    const target = letters(word).toLowerCase();
     if (AS) {
       if (typed.toLowerCase() === target) { SFX.step(6); $('slots').classList.add('good'); busy = true; setTimeout(() => { $('slots').classList.remove('good'); busy = false; const r = AS.res; AS = null; word = null; $('panel').classList.add('closed'); r(); }, 750); }
       else { SFX.miss(); AS.tries++; busy = true; $('reveal').innerHTML = AS.hint(AS.tries); $('slots').classList.add('bad'); setTimeout(() => { $('slots').classList.remove('bad'); typed = ''; busy = false; draw(); }, 1400); }

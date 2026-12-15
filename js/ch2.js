@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { makeEngine } from './engine.js';
 import { buildHall, TABLES } from './hall.js';
 import { preloadChars, makePerson, bakePerson, crowd, HAIR } from './chars.js';
-import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=34';
+import { makeStory, V3, wait, SIT_KID, SIT_ADULT } from './story.js?v=35';
 import { makeToad, makeTortoise } from './creatures.js?v=2';
 import { SND } from './props.js?v=1';
 import { music } from './music.js?v=23';

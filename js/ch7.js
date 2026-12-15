@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
-import { makeStory, V3, wait } from './story.js?v=34';
+import { makeStory, V3, wait } from './story.js?v=35';
 import { forest } from './rooms7.js?v=6';
 import { makeLantern } from './rooms1.js?v=27';
 import { makeToad, makeInkpup, makeSnickerwing, makeGlimmerfox } from './creatures.js?v=2';

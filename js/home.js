@@ -8,7 +8,7 @@ import * as TX from './tex.js';
 import { makeEngine } from './engine.js';
 import { seatOn } from './seat.js?v=24';
 import { holdBook, makeBackpack } from './trainprops.js?v=11';
-import { makeStory, V3, wait } from './story.js?v=34';
+import { makeStory, V3, wait } from './story.js?v=35';
 import { platformRoom, compartmentRoom } from './rooms1.js?v=28';
 import { bedroomRoom } from './rooms.js?v=25';
 import { makeToad, makeInkpup, makeSloth, makeSnackCart } from './creatures.js?v=2';

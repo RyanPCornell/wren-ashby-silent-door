@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { moodOf } from './seat.js?v=24';
 import { meet } from './cast.js?v=28';
 import { makeVRMPerson } from './vrm.js?v=32';
-import { makeFX, makeSpellUI } from './spell.js?v=22';
+import { makeFX, makeSpellUI } from './spell.js?v=23';
 import { makeQuill } from './hall.js';
 import { WORDS } from './block.js';
 
